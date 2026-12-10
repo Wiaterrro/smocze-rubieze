@@ -30,7 +30,7 @@
     header p { margin: 5px 0 0; color: var(--muted); }
     main {
       max-width: 1100px; margin: 24px auto; padding: 0 16px;
-      display: grid; grid-template-columns: 300px 1fr; gap: 18px;
+      display: grid; grid-template-columns: 260px minmax(0, 1fr) 240px; gap: 18px;
     }
     .panel {
       background: var(--panel); border: 1px solid #414537;
@@ -70,7 +70,7 @@
       font: inherit;
     }
     .notice { font-size: 13px; color: var(--muted); }
-    @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -95,12 +95,17 @@
           <div class="bar"><div id="manaBar" class="fill mana"></div></div>
         </div>
         <div class="stat">
-          <div class="stat-label"><span>✨ Doświadczenie</span><span id="xpText"></span></div>
+          <div class="stat-label"><span>📕 Doświadczenie</span><span id="xpText"></span></div>
           <div class="bar"><div id="xpBar" class="fill xp"></div></div>
         </div>
 
         <p>🪙 Złoto: <strong id="gold"></strong></p>
-        <h3>Ekwipunek</h3>
+      </section>
+    </aside>
+
+    <aside>
+      <section class="panel">
+        <h2>🎒 Plecak</h2>
         <ul class="inventory" id="inventory"></ul>
       </section>
     </aside>
@@ -111,7 +116,7 @@
         <div class="story" id="story"></div>
         <div class="actions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
-          <button id="restBtn">🔥 Odpocznij</button>
+          <button id="restBtn">🏡 Odpocznij</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
           <button id="resetBtn">↻ Zacznij od nowa</button>
         </div>
