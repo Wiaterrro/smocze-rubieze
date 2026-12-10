@@ -233,8 +233,8 @@ function addExperience(amount) {
   while (state.xp >= xpNeeded()) {
     state.xp -= xpNeeded();
     state.level++;
-    state.maxHp += 5;
-    state.maxMana += 3;
+    state.maxHp += 3;
+    state.maxMana += 7;
     state.hp = state.maxHp;
     state.mana = state.maxMana;
 
@@ -344,8 +344,8 @@ function loseExperience(amount) {
       state.level--;
       state.xp = xpNeeded() - remaining;
 
-      state.maxHp = Math.max(30, state.maxHp - 5);
-      state.maxMana = Math.max(20, state.maxMana - 3);
+      state.maxHp = Math.max(30, state.maxHp - 3);
+      state.maxMana = Math.max(20, state.maxMana - 7);
       state.hp = Math.min(state.hp, state.maxHp);
       state.mana = Math.min(state.mana, state.maxMana);
 
