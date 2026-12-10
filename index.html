@@ -144,6 +144,8 @@
     } catch {
       state = {...initialState};
     }
+    
+    state.name = "Jacekjocek Wędrowiec";
 
     const $ = id => document.getElementById(id);
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
