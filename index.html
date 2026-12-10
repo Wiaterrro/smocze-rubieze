@@ -377,6 +377,7 @@ function startCombat() {
   goblinHp = goblinMaxHp;
   isDefending = false;
   combatActive = true;
+  $("restBtn").disabled = true;
 
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
@@ -392,6 +393,7 @@ function updateCombatDisplay() {
 
 function finishCombat(message) {
   combatActive = false;
+  $("restBtn").disabled = false;
   $("combatLog").textContent = message;
 
   setTimeout(() => {
