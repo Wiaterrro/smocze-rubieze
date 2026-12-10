@@ -248,60 +248,82 @@ function addExperience(amount) {
   },
   {
     chance: 25,
-    text: "Przy leśnym strumieniu zbierasz lecznicze rośliny.",
+    text: "Przy leśnym strumieniu próbujesz zebrać lecznicze rośliny.",
     reward: "Zioła lecznicze"
   },
   {
     chance: 10,
-    text: "Wśród korzeni dębu znajdujesz czerwony grzyb alchemiczny.",
+    text: "Wśród korzeni dębu próbujesz zebrać czerwony grzyb alchemiczny.",
     reward: "Grzyb alchemiczny"
   },
   {
     chance: 10,
-    text: "Opuszczony obóz kryje zapas mikstur.",
+    text: "Próbujesz zabrać mikstury z opuszczonego obozu.",
     reward: "Mikstura leczenia"
   },
   {
     chance: 8,
-    text: "W szczelinie skalnej znajdujesz błyszczący kryształ many.",
+    text: "W szczelinie skalnej próbujesz wydobyć kryształ many.",
     reward: "Kryształ many"
   },
   {
     chance: 4,
-    text: "Stary kupiec dziękuje Ci za pomoc i wręcza magiczny amulet.",
+    text: "Stary kupiec obiecuje Ci magiczny amulet za pomoc.",
     reward: "Amulet ochrony"
   },
   {
-    chance: 1,
-    text: "Wśród popiołów leży smocza łuska, ciepła w dotyku.",
+    chance: 3,
+    text: "Wśród popiołów próbujesz podnieść smoczą łuskę.",
     reward: "Smocza łuska"
   },
   {
-    chance: 100,
+    chance: 10,
     text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę. Udaje Ci się uciec, ale odnosisz lekkie rany.",
     reward: "damage"
   },
   {
-    chance: 100,
+    chance: 8,
     text: "Pomagasz zagubionemu wędrowcowi. W podzięce opowiada Ci o tajemnej ścieżce.",
     reward: "xp"
   },
   {
     chance: 4,
-    text: "W opuszczonej skrzyni znajdujesz stary miecz, który wciąż nadaje się do walki.",
+    text: "W opuszczonej skrzyni próbujesz znaleźć stary miecz.",
     reward: "Stary miecz"
   },
   {
-    chance: 15,
+    chance: 5,
     text: "Pod krzakiem malinowym zauważasz skórzaną sakiewkę.",
     reward: "gold"
   },
   {
     chance: 5,
-    text: "W jaskini odkrywasz kawałek rudy żelaza.",
+    text: "W jaskini próbujesz zebrać kawałek rudy żelaza.",
     reward: "Ruda żelaza"
   }
 ];
+
+const itemSuccessChances = {
+  "Zioła lecznicze": 60,
+  "Grzyb alchemiczny": 35,
+  "Mikstura leczenia": 20,
+  "Kryształ many": 20,
+  "Amulet ochrony": 15,
+  "Smocza łuska": 5,
+  "Stary miecz": 10,
+  "Ruda żelaza": 35
+};
+
+const itemFailureTexts = {
+  "Zioła lecznicze": "Nie udaje Ci się znaleźć ziół wśród gęstych zarośli.",
+  "Grzyb alchemiczny": "Grzyb rozpada się, gdy próbujesz go zebrać.",
+  "Mikstura leczenia": "Butelka w obozie jest pusta i pęknięta.",
+  "Kryształ many": "Kryształ okazuje się zwykłym kamieniem.",
+  "Amulet ochrony": "Kupiec zmienia zdanie i zatrzymuje amulet.",
+  "Smocza łuska": "Łuska kruszy się, zanim zdołasz ją podnieść.",
+  "Stary miecz": "Miecz jest zbyt zardzewiały, by dało się go zabrać.",
+  "Ruda żelaza": "Ruda rozpada się na drobne kawałki."
+};
     
 function loseExperience(amount) {
   let remaining = amount;
@@ -345,6 +367,13 @@ const adventure = adventures.find(item => {
   return roll < 0;
 });
   let result = adventure.text;
+  const successChance = itemSuccessChances[adventure.reward];
+
+if (successChance !== undefined && Math.random() * 100 >= successChance) {
+  state.story = `${result}\n\n${itemFailureTexts[adventure.reward]}`;
+  render();
+  return;
+}
 
   if (adventure.reward === "gold") {
     const amount = 5 + Math.floor(Math.random() * 16);
