@@ -143,6 +143,7 @@ main > aside:nth-of-type(2) {
       <div class="panel">
         <h2>📜 Kronika przygody</h2>
         <div class="story" id="story"></div>
+        <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
         <div class="actions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="restBtn">🏡 Odpocznij</button>
@@ -365,6 +366,8 @@ function loseExperience(amount) {
 }
     
 $("exploreBtn").addEventListener("click", () => {
+  $("combatPanel").hidden = true;
+  $("diceLog").textContent = "";
 let goblinHp = 18;
 let goblinMaxHp = 18;
 let isDefending = false;
@@ -378,6 +381,10 @@ function startCombat() {
   goblinHp = goblinMaxHp;
   isDefending = false;
   combatActive = true;
+  $("attackBtn").disabled = false;
+  $("defendBtn").disabled = false;
+  $("potionBtn").disabled = false;
+  $("diceLog").textContent = "";
   $("restBtn").disabled = true;
 
   $("combatPanel").hidden = false;
@@ -404,29 +411,36 @@ $("potionBtn").disabled =
 function finishCombat(message) {
   combatActive = false;
   $("restBtn").disabled = false;
-  $("combatLog").textContent = message;
+  $("attackBtn").disabled = true;
+  $("defendBtn").disabled = true;
+  $("potionBtn").disabled = true;
 
-  setTimeout(() => {
-    $("combatPanel").hidden = true;
-  }, 1800);
+  state.story = message;
+  render();
 }
 
-function goblinTurn() {
+function goblinTurn(playerMessage) {
   const roll = rollK6();
   let damage = roll;
-  let message = `Goblin rzuca K6 i wyrzuca ${roll}.`;
+  let goblinMessage = `Goblin rzuca K6: ${roll}.`;
 
   if (isDefending) {
     damage = Math.max(0, roll - 3);
-    message += ` Twoja obrona zmniejsza obrażenia o 3.`;
+    goblinMessage += " Twoja obrona zmniejsza obrażenia o 3.";
   }
 
   state.hp = Math.max(0, state.hp - damage);
-  message += damage > 0
-    ? ` Goblin zadaje Ci ${damage} obrażeń.`
-    : " Dzięki obronie nie tracisz HP.";
+
+  if (damage > 0) {
+    goblinMessage += ` Goblin zadaje Ci ${damage} obrażeń.`;
+  } else {
+    goblinMessage += " Dzięki obronie nie tracisz HP.";
+  }
 
   isDefending = false;
+
+  $("diceLog").textContent =
+    `${playerMessage}\n${goblinMessage}`;
 
   if (state.hp <= 0) {
     const penalty = 100 + 5 * state.level;
@@ -434,16 +448,14 @@ function goblinTurn() {
     state.hp = 10;
 
     updateCombatDisplay();
-    render();
     finishCombat(
-      `${message} Zostajesz pokonany. Wracasz do osady z 10 HP i tracisz ${penalty} XP.`
+      `Przegrywasz walkę. Wracasz do osady z 10 HP i tracisz ${penalty} XP.`
     );
     return;
   }
 
   updateCombatDisplay();
   render();
-  $("combatLog").textContent = message;
 }
 
 $("attackBtn").addEventListener("click", () => {
@@ -452,31 +464,31 @@ $("attackBtn").addEventListener("click", () => {
   const roll = rollK6();
   goblinHp = Math.max(0, goblinHp - roll);
 
-  let message = `Rzucasz K6 i wyrzucasz ${roll}. Zadajesz goblinowi ${roll} obrażeń.`;
+  const playerMessage =
+    `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${roll} obrażeń.`;
+
+  $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
 
   if (goblinHp <= 0) {
     const goldReward = 8;
     state.gold += goldReward;
     const xpMessage = addExperience(25);
-    render();
+
     finishCombat(
-      `${message} Goblin pada. Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
+      `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
     );
     return;
   }
 
-  $("combatLog").textContent = message;
-  goblinTurn();
+  goblinTurn(playerMessage);
 });
 
 $("defendBtn").addEventListener("click", () => {
   if (!combatActive) return;
 
   isDefending = true;
-  $("combatLog").textContent =
-    "Przygotowujesz się do obrony. Goblin wykonuje swój atak.";
-  goblinTurn();
+goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 });
   $("potionBtn").addEventListener("click", () => {
   if (!combatActive || state.hp >= state.maxHp) return;
