@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smocze Rubieże — gra przygodowa</title>
+  <style>
+    :root {
+      --bg: #11130f;
+      --panel: #1d2119;
+      --panel2: #272d22;
+      --gold: #e4bd69;
+      --text: #eee9d8;
+      --muted: #aaa994;
+      --green: #84b77a;
+      --red: #cf7770;
+      --blue: #79a9d1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.5 Georgia, serif;
+    }
+    header {
+      padding: 22px max(20px, calc((100% - 1100px)/2));
+      background: linear-gradient(120deg, #20271c, #342719);
+      border-bottom: 1px solid #55503a;
+    }
+    h1 { margin: 0; color: var(--gold); letter-spacing: 1px; }
+    header p { margin: 5px 0 0; color: var(--muted); }
+    main {
+      max-width: 1100px; margin: 24px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 300px 1fr; gap: 18px;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid #414537;
+      border-radius: 12px; padding: 18px; margin-bottom: 16px;
+    }
+    h2, h3 { color: var(--gold); margin: 0 0 12px; }
+    .hero { font-size: 52px; text-align: center; }
+    .muted { color: var(--muted); }
+    .stat { margin: 12px 0; }
+    .stat-label { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .bar { height: 12px; background: #10120f; border-radius: 8px; overflow: hidden; }
+    .fill { height: 100%; width: 50%; transition: width .25s; }
+    .hp { background: var(--red); }
+    .mana { background: var(--blue); }
+    .xp { background: var(--green); }
+    .inventory { padding-left: 20px; margin: 0; }
+    .inventory li { margin: 5px 0; }
+    .story { min-height: 160px; white-space: pre-line; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      border: 1px solid #786640; border-radius: 8px;
+      background: #343b2d; color: var(--text); padding: 10px 14px;
+      cursor: pointer; font: inherit;
+    }
+    button:hover { background: #49533c; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .chat-log {
+      height: 190px; overflow-y: auto; padding: 10px;
+      background: #12150f; border-radius: 8px; margin-bottom: 10px;
+    }
+    .msg { margin: 0 0 9px; overflow-wrap: anywhere; }
+    .msg strong { color: var(--gold); }
+    .chat-form { display: flex; gap: 8px; }
+    input {
+      flex: 1; min-width: 0; padding: 10px; border-radius: 8px;
+      border: 1px solid #555b4b; background: #12150f; color: var(--text);
+      font: inherit;
+    }
+    .notice { font-size: 13px; color: var(--muted); }
+    @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🐉 Smocze Rubieże</h1>
+    <p>Opowieść o odwadze, pradawnej magii i smoku z Gór Popiołu.</p>
+  </header>
+
+  <main>
+    <aside>
+      <section class="panel">
+        <div class="hero">🧙</div>
+        <h2 id="charName">Aelwyn, Wędrowiec</h2>
+        <p class="muted">Poziom <span id="level">1</span> · Człowiek · Mag</p>
+
+        <div class="stat">
+          <div class="stat-label"><span>❤️ HP</span><span id="hpText"></span></div>
+          <div class="bar"><div id="hpBar" class="fill hp"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><span>🔷 Mana</span><span id="manaText"></span></div>
+          <div class="bar"><div id="manaBar" class="fill mana"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label"><span>✨ Doświadczenie</span><span id="xpText"></span></div>
+          <div class="bar"><div id="xpBar" class="fill xp"></div></div>
+        </div>
+
+        <p>🪙 Złoto: <strong id="gold"></strong></p>
+        <h3>Ekwipunek</h3>
+        <ul class="inventory" id="inventory"></ul>
+      </section>
+    </aside>
+
+    <section>
+      <div class="panel">
+        <h2>📜 Kronika przygody</h2>
+        <div class="story" id="story"></div>
+        <div class="actions">
+          <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
+          <button id="restBtn">🔥 Odpocznij</button>
+          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
+          <button id="resetBtn">↻ Zacznij od nowa</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>💬 Rozmowy w drużynie</h2>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" maxlength="240" placeholder="Napisz, co robi Twoja postać…" required>
+          <button type="submit">Wyślij</button>
+        </form>
+        <p class="notice">Prototyp lokalny: wiadomości widzisz tylko w tej przeglądarce.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const initialState = {
+      name: "Aelwyn, Wędrowiec",
+      level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
+      xp: 0, gold: 12,
+      inventory: ["Kostur jesionowy", "Mikstura leczenia", "Mapa Gór Popiołu"],
+      story: "Witaj, wędrowcze. U bram osady Brzeziny czeka zwiadowczyni z wieścią o smoku. Co uczynisz?"
+    };
+
+    let state;
+    try {
+      state = JSON.parse(localStorage.getItem("smoczeRubieze")) || {...initialState};
+    } catch {
+      state = {...initialState};
+    }
+
+    const $ = id => document.getElementById(id);
+    const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    function render() {
+      $("charName").textContent = state.name;
+      $("level").textContent = state.level;
+      $("hpText").textContent = `${state.hp} / ${state.maxHp}`;
+      $("manaText").textContent = `${state.mana} / ${state.maxMana}`;
+      $("hpBar").style.width = `${state.hp / state.maxHp * 100}%`;
+      $("manaBar").style.width = `${state.mana / state.maxMana * 100}%`;
+      $("xpText").textContent = `${state.xp} / 100`;
+      $("xpBar").style.width = `${state.xp}%`;
+      $("gold").textContent = state.gold;
+      $("inventory").replaceChildren();
+      state.inventory.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        $("inventory").appendChild(li);
+      });
+      $("story").textContent = state.story;
+      $("spellBtn").disabled = state.mana < 8;
+      save();
+    }
+
+    function gainXp(amount) {
+      state.xp += amount;
+      if (state.xp >= 100) {
+        state.xp -= 100;
+        state.level++;
+        state.maxHp += 5;
+        state.maxMana += 3;
+        state.hp = state.maxHp;
+        state.mana = state.maxMana;
+        state.story += `\n\nAwansujesz na poziom ${state.level}! Twoje siły wracają.`;
+      }
+    }
+
+    $("exploreBtn").addEventListener("click", () => {
+      const event = Math.floor(Math.random() * 4);
+      if (event === 0) {
+        const damage = 4 + Math.floor(Math.random() * 7);
+        state.hp = clamp(state.hp - damage, 0, state.maxHp);
+        state.story = `Na leśnej ścieżce zastępuje Ci drogę gobliński zwiadowca. Unikasz walki, ale wracasz z zadrapaniami. Tracisz ${damage} HP.`;
+        if (state.hp === 0) {
+          state.hp = 10;
+          state.story += "\nZwiadowcy odnajdują Cię i odprowadzają do osady. Wracasz z 10 HP.";
+        }
+      } else if (event === 1) {
+        state.gold += 8;
+        state.story = "Wśród korzeni starego dębu znajdujesz sakiewkę. Zdobywasz 8 sztuk złota.";
+      } else if (event === 2) {
+        state.inventory.push("Zioła lecznicze");
+        state.story = "Przy strumieniu zbierasz zioła lecznicze. Dodano je do ekwipunku.";
+      } else {
+        gainXp(25);
+        state.story = "Pomagasz zagubionemu kupcowi wrócić na trakt. Zdobywasz 25 punktów doświadczenia i jego wdzięczność.";
+      }
+      render();
+    });
+
+    $("restBtn").addEventListener("click", () => {
+      state.hp = clamp(state.hp + 10, 0, state.maxHp);
+      state.mana = clamp(state.mana + 8, 0, state.maxMana);
+      state.story = "Odpoczywasz przy bezpiecznym ognisku. Odzyskujesz do 10 HP i 8 many.";
+      render();
+    });
+
+    $("spellBtn").addEventListener("click", () => {
+      if (state.mana < 8) return;
+      state.mana -= 8;
+      state.story = "Kreślisz w powietrzu runę światła. Jej blask rozprasza mgłę i wskazuje ukryty szlak.";
+      if (Math.random() > 0.5) {
+        state.gold += 5;
+        state.story += "\nWśród kamieni znajdujesz 5 sztuk złota.";
+      }
+      render();
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
+      state = {...initialState, inventory: [...initialState.inventory]};
+      $("chatLog").replaceChildren();
+      render();
+    });
+
+    $("chatForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = $("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const line = document.createElement("p");
+      line.className = "msg";
+      const name = document.createElement("strong");
+      name.textContent = state.name + ": ";
+      line.append(name, document.createTextNode(text));
+      $("chatLog").appendChild(line);
+      $("chatLog").scrollTop = $("chatLog").scrollHeight;
+      input.value = "";
+    });
+
+    render();
+  </script>
+</body>
+</html>
