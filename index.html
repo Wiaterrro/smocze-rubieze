@@ -150,16 +150,6 @@ main > aside:nth-of-type(2) {
           <button id="resetBtn">↻ Zacznij od nowa</button>
         </div>
       </div>
-
-      <div class="panel" id="chatPanel">
-       <h2>💬 Rozmowy w drużynie</h2>
-        <div class="chat-log" id="chatLog" aria-live="polite"></div>
-        <form class="chat-form" id="chatForm">
-          <input id="chatInput" maxlength="240" placeholder="Napisz, co robi Twoja postać…" required>
-          <button type="submit">Wyślij</button>
-        </form>
-        <p class="notice">Prototyp lokalny: wiadomości widzisz tylko w tej przeglądarce.</p>
-      </div>
       <div class="panel" id="combatPanel" hidden>
   <h2>⚔️ Walka z goblinem</h2>
   <p>Goblin: <strong id="goblinHpText">18 / 18 HP</strong></p>
@@ -388,7 +378,6 @@ function startCombat() {
   isDefending = false;
   combatActive = true;
 
-  $("chatPanel").hidden = true;
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
     "Goblin zastępuje Ci drogę! Wybierz atak albo obronę.";
@@ -404,7 +393,6 @@ function updateCombatDisplay() {
 function finishCombat(message) {
   combatActive = false;
   $("combatLog").textContent = message;
-  $("chatPanel").hidden = false;
 
   setTimeout(() => {
     $("combatPanel").hidden = true;
@@ -553,22 +541,6 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
       state = {...initialState, inventory: [...initialState.inventory]};
       $("chatLog").replaceChildren();
       render();
-    });
-
-    $("chatForm").addEventListener("submit", event => {
-      event.preventDefault();
-      const input = $("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
-
-      const line = document.createElement("p");
-      line.className = "msg";
-      const name = document.createElement("strong");
-      name.textContent = state.name + ": ";
-      line.append(name, document.createTextNode(text));
-      $("chatLog").appendChild(line);
-      $("chatLog").scrollTop = $("chatLog").scrollHeight;
-      input.value = "";
     });
 
     render();
