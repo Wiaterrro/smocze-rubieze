@@ -120,8 +120,12 @@ main > aside:nth-of-type(2) {
           <div class="bar"><div id="manaBar" class="fill mana"></div></div>
         </div>
         <div class="stat">
-          <div class="stat-label"><span>📕 Doświadczenie</span><span id="xpText"></span></div>
+          <div class="stat-label">
+          <span>📕 Doświadczenie</span>
+          <span id="xpText"></span>
+        </div>
           <div class="bar"><div id="xpBar" class="fill xp"></div></div>
+          <div class="muted">Łącznie zdobyte XP: <span id="totalXpText">0</span></div>
         </div>
 
         <p>🪙 Złoto: <strong id="gold"></strong></p>
@@ -163,7 +167,7 @@ main > aside:nth-of-type(2) {
     const initialState = {
       name: "Aelwyn, Wędrowiec",
       level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
-      xp: 0, gold: 12,
+      xp: 0, totalXp: 0, gold: 12,
       inventory: ["Kostur jesionowy", "Mikstura leczenia", "Mapa Gór Popiołu"],
       story: "Witaj, wędrowcze. U bram osady Brzeziny czeka zwiadowczyni z wieścią o smoku. Co uczynisz?"
     };
@@ -176,7 +180,10 @@ main > aside:nth-of-type(2) {
     }
     
     state.name = "Jacekjocek Wędrowiec";
-
+    
+    if (typeof state.totalXp !== "number") {
+  state.totalXp = 0;
+}
     const $ = id => document.getElementById(id);
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -190,6 +197,7 @@ main > aside:nth-of-type(2) {
       $("manaBar").style.width = `${state.mana / state.maxMana * 100}%`;
       const neededXp = xpNeeded();
       $("xpText").textContent = `${state.xp} / ${neededXp}`;
+      $("totalXpText").textContent = state.totalXp;
       $("xpBar").style.width = `${Math.min(state.xp / neededXp * 100, 100)}%`;
       $("gold").textContent = state.gold;
       $("inventory").replaceChildren();
@@ -215,6 +223,7 @@ Object.entries(itemCounts).forEach(([item, count]) => {
 
 function addExperience(amount) {
   state.xp += amount;
+  state.totalXp += amount;
   let message = `Zdobywasz ${amount} punktów doświadczenia.`;
 
   while (state.xp >= xpNeeded()) {
@@ -281,7 +290,41 @@ function addExperience(amount) {
     reward: "Ruda żelaza"
   }
 ];
+    
+function loseExperience(amount) {
+  let remaining = amount;
 
+  while (remaining > 0) {
+    if (state.xp >= remaining) {
+      state.xp -= remaining;
+      state.totalXp = Math.max(0, state.totalXp - remaining);
+      remaining = 0;
+    } else if (state.level > 1) {
+      remaining -= state.xp;
+      state.totalXp = Math.max(0, state.totalXp - state.xp);
+
+      state.level--;
+      state.xp = xpNeeded() - remaining;
+
+      state.maxHp = Math.max(30, state.maxHp - 5);
+      state.maxMana = Math.max(20, state.maxMana - 3);
+      state.hp = Math.min(state.hp, state.maxHp);
+      state.mana = Math.min(state.mana, state.maxMana);
+
+      if (state.xp < 0) {
+        remaining = -state.xp;
+        state.xp = 0;
+      } else {
+        remaining = 0;
+      }
+    } else {
+      state.totalXp = Math.max(0, state.totalXp - state.xp);
+      state.xp = 0;
+      remaining = 0;
+    }
+  }
+}
+    
 $("exploreBtn").addEventListener("click", () => {
   const adventure = adventures[Math.floor(Math.random() * adventures.length)];
   let result = adventure.text;
@@ -296,9 +339,11 @@ $("exploreBtn").addEventListener("click", () => {
     result += ` Tracisz ${damage} HP.`;
 
     if (state.hp === 0) {
-      state.hp = 10;
-      result += " Zwiadowcy odnajdują Cię i odprowadzają do osady. Wracasz z 10 HP.";
-    }
+  const penalty = 100 + 5 * state.level;
+  loseExperience(penalty);
+  state.hp = 10;
+  result += ` Zwiadowcy odprowadzają Cię do osady. Wracasz z 10 HP i tracisz ${penalty} XP.`;
+}
   } else if (adventure.reward === "xp") {
     result += ` ${addExperience(25)}`;
   } else {
