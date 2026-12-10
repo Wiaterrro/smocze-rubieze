@@ -147,6 +147,7 @@ main > aside:nth-of-type(2) {
         <div class="actions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="restBtn">🏡 Odpocznij</button>
+          <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
           <button id="resetBtn">↻ Zacznij od nowa</button>
         </div>
@@ -206,6 +207,11 @@ main > aside:nth-of-type(2) {
       $("totalXpText").textContent = state.totalXp;
       $("xpBar").style.width = `${Math.min(state.xp / neededXp * 100, 100)}%`;
       $("gold").textContent = state.gold;
+      const fieldPotionCount = state.inventory.filter(
+  item => item === "Mikstura leczenia"
+).length;
+
+$("fieldPotionBtn").disabled = fieldPotionCount === 0 || combatActive;
       $("inventory").replaceChildren();
 
 const itemCounts = {};
@@ -366,6 +372,31 @@ function loseExperience(amount) {
 }
     
 $("exploreBtn").addEventListener("click", () => {
+  $("fieldPotionBtn").addEventListener("click", () => {
+  if (combatActive) return;
+
+  const potionIndex = state.inventory.indexOf("Mikstura leczenia");
+
+  if (potionIndex === -1) {
+    render();
+    return;
+  }
+
+  if (state.hp >= state.maxHp) {
+    state.story = "Masz już pełne HP — zachowujesz miksturę na później.";
+    render();
+    return;
+  }
+
+  state.inventory.splice(potionIndex, 1);
+
+  const oldHp = state.hp;
+  state.hp = Math.min(state.maxHp, state.hp + 20);
+  const healed = state.hp - oldHp;
+
+  state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
+  render();
+});
   $("combatPanel").hidden = true;
   $("diceLog").textContent = "";
 let goblinHp = 18;
@@ -381,6 +412,7 @@ function startCombat() {
   goblinHp = goblinMaxHp;
   isDefending = false;
   combatActive = true;
+  $("fieldPotionBtn").disabled = true;
   $("attackBtn").disabled = false;
   $("defendBtn").disabled = false;
   $("potionBtn").disabled = false;
@@ -410,6 +442,7 @@ $("potionBtn").disabled =
 
 function finishCombat(message) {
   combatActive = false;
+  $("fieldPotionBtn").disabled = false;
   $("restBtn").disabled = false;
   $("attackBtn").disabled = true;
   $("defendBtn").disabled = true;
