@@ -83,7 +83,7 @@
     <aside>
       <section class="panel">
         <div class="hero">🧙</div>
-        <h2 id="charName">JacekJocek, Wędrowiec</h2>
+        <h2 id="charName">JacekJocek Wędrowiec</h2>
         <p class="muted">Poziom <span id="level">1</span> · Człowiek · Mag</p>
 
         <div class="stat">
@@ -156,55 +156,127 @@
       $("manaText").textContent = `${state.mana} / ${state.maxMana}`;
       $("hpBar").style.width = `${state.hp / state.maxHp * 100}%`;
       $("manaBar").style.width = `${state.mana / state.maxMana * 100}%`;
-      $("xpText").textContent = `${state.xp} / 100`;
-      $("xpBar").style.width = `${state.xp}%`;
+      const neededXp = xpNeeded();
+      $("xpText").textContent = `${state.xp} / ${neededXp}`;
+      $("xpBar").style.width = `${Math.min(state.xp / neededXp * 100, 100)}%`;
       $("gold").textContent = state.gold;
       $("inventory").replaceChildren();
-      state.inventory.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = item;
-        $("inventory").appendChild(li);
-      });
+
+const itemCounts = {};
+state.inventory.forEach(item => {
+  itemCounts[item] = (itemCounts[item] || 0) + 1;
+});
+
+Object.entries(itemCounts).forEach(([item, count]) => {
+  const li = document.createElement("li");
+  li.textContent = count > 1 ? `${item} x${count}` : item;
+  $("inventory").appendChild(li);
+});
       $("story").textContent = state.story;
       $("spellBtn").disabled = state.mana < 8;
       save();
     }
 
-    function gainXp(amount) {
-      state.xp += amount;
-      if (state.xp >= 100) {
-        state.xp -= 100;
-        state.level++;
-        state.maxHp += 5;
-        state.maxMana += 3;
-        state.hp = state.maxHp;
-        state.mana = state.maxMana;
-        state.story += `\n\nAwansujesz na poziom ${state.level}! Twoje siły wracają.`;
-      }
-    }
+    function xpNeeded() {
+  return 100 + (state.level - 1) * 25;
+}
 
-    $("exploreBtn").addEventListener("click", () => {
-      const event = Math.floor(Math.random() * 4);
-      if (event === 0) {
-        const damage = 4 + Math.floor(Math.random() * 7);
-        state.hp = clamp(state.hp - damage, 0, state.maxHp);
-        state.story = `Na leśnej ścieżce zastępuje Ci drogę gobliński zwiadowca. Unikasz walki, ale wracasz z zadrapaniami. Tracisz ${damage} HP.`;
-        if (state.hp === 0) {
-          state.hp = 10;
-          state.story += "\nZwiadowcy odnajdują Cię i odprowadzają do osady. Wracasz z 10 HP.";
-        }
-      } else if (event === 1) {
-        state.gold += 8;
-        state.story = "Wśród korzeni starego dębu znajdujesz sakiewkę. Zdobywasz 8 sztuk złota.";
-      } else if (event === 2) {
-        state.inventory.push("Zioła lecznicze");
-        state.story = "Przy strumieniu zbierasz zioła lecznicze. Dodano je do ekwipunku.";
-      } else {
-        gainXp(25);
-        state.story = "Pomagasz zagubionemu kupcowi wrócić na trakt. Zdobywasz 25 punktów doświadczenia i jego wdzięczność.";
-      }
-      render();
-    });
+function addExperience(amount) {
+  state.xp += amount;
+  let message = `Zdobywasz ${amount} punktów doświadczenia.`;
+
+  while (state.xp >= xpNeeded()) {
+    state.xp -= xpNeeded();
+    state.level++;
+    state.maxHp += 5;
+    state.maxMana += 3;
+    state.hp = state.maxHp;
+    state.mana = state.maxMana;
+
+    message += ` Awansujesz na poziom ${state.level}! Kolejny poziom wymaga ${xpNeeded()} XP.`;
+  }
+
+  return message;
+}
+
+    const adventures = [
+  {
+    text: "W ruinach starej wieży znajdujesz sakiewkę ukrytą pod kamieniem.",
+    reward: "gold"
+  },
+  {
+    text: "Przy leśnym strumieniu zbierasz lecznicze rośliny.",
+    reward: "Zioła lecznicze"
+  },
+  {
+    text: "Wśród korzeni dębu znajdujesz czerwony grzyb alchemiczny.",
+    reward: "Grzyb alchemiczny"
+  },
+  {
+    text: "Opuszczony obóz kryje zapas mikstur.",
+    reward: "Mikstura leczenia"
+  },
+  {
+    text: "W szczelinie skalnej znajdujesz błyszczący kryształ many.",
+    reward: "Kryształ many"
+  },
+  {
+    text: "Stary kupiec dziękuje Ci za pomoc i wręcza magiczny amulet.",
+    reward: "Amulet ochrony"
+  },
+  {
+    text: "Wśród popiołów leży smocza łuska, ciepła w dotyku.",
+    reward: "Smocza łuska"
+  },
+  {
+    text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę. Udaje Ci się uciec, ale odnosisz lekkie rany.",
+    reward: "damage"
+  },
+  {
+    text: "Pomagasz zagubionemu wędrowcowi. W podzięce opowiada Ci o tajemnej ścieżce.",
+    reward: "xp"
+  },
+  {
+    text: "W opuszczonej skrzyni znajdujesz stary miecz, który wciąż nadaje się do walki.",
+    reward: "Stary miecz"
+  },
+  {
+    text: "Pod krzakiem malinowym zauważasz skórzaną sakiewkę.",
+    reward: "gold"
+  },
+  {
+    text: "W jaskini odkrywasz kawałek rudy żelaza i kilka ziół.",
+    reward: "Ruda żelaza"
+  }
+];
+
+$("exploreBtn").addEventListener("click", () => {
+  const adventure = adventures[Math.floor(Math.random() * adventures.length)];
+  let result = adventure.text;
+
+  if (adventure.reward === "gold") {
+    const amount = 5 + Math.floor(Math.random() * 16);
+    state.gold += amount;
+    result += ` Zdobywasz ${amount} sztuk złota.`;
+  } else if (adventure.reward === "damage") {
+    const damage = 4 + Math.floor(Math.random() * 7);
+    state.hp = clamp(state.hp - damage, 0, state.maxHp);
+    result += ` Tracisz ${damage} HP.`;
+
+    if (state.hp === 0) {
+      state.hp = 10;
+      result += " Zwiadowcy odnajdują Cię i odprowadzają do osady. Wracasz z 10 HP.";
+    }
+  } else if (adventure.reward === "xp") {
+    result += ` ${addExperience(25)}`;
+  } else {
+    state.inventory.push(adventure.reward);
+    result += ` Zdobywasz: ${adventure.reward}.`;
+  }
+
+  state.story = result;
+  render();
+});
 
     $("restBtn").addEventListener("click", () => {
       state.hp = clamp(state.hp + 10, 0, state.maxHp);
