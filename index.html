@@ -151,8 +151,8 @@ main > aside:nth-of-type(2) {
         </div>
       </div>
 
-      <div class="panel">
-        <h2>💬 Rozmowy w drużynie</h2>
+      <div class="panel" id="chatPanel">
+       <h2>💬 Rozmowy w drużynie</h2>
         <div class="chat-log" id="chatLog" aria-live="polite"></div>
         <form class="chat-form" id="chatForm">
           <input id="chatInput" maxlength="240" placeholder="Napisz, co robi Twoja postać…" required>
@@ -160,6 +160,20 @@ main > aside:nth-of-type(2) {
         </form>
         <p class="notice">Prototyp lokalny: wiadomości widzisz tylko w tej przeglądarce.</p>
       </div>
+      <div class="panel" id="combatPanel" hidden>
+  <h2>⚔️ Walka z goblinem</h2>
+  <p>Goblin: <strong id="goblinHpText">18 / 18 HP</strong></p>
+  <div class="bar">
+    <div id="goblinHpBar" class="fill hp" style="width: 100%"></div>
+  </div>
+
+  <p id="combatLog">Goblin zastępuje Ci drogę!</p>
+
+  <div class="actions">
+    <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
+    <button id="defendBtn">🛡️ Broń się</button>
+  </div>
+</div>
     </section>
   </main>
 
@@ -278,8 +292,8 @@ function addExperience(amount) {
   },
   {
     chance: 10,
-    text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę. Udaje Ci się uciec, ale odnosisz lekkie rany.",
-    reward: "damage"
+    text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę!",
+    reward: "goblin"
   },
   {
     chance: 8,
@@ -360,6 +374,110 @@ function loseExperience(amount) {
 }
     
 $("exploreBtn").addEventListener("click", () => {
+let goblinHp = 18;
+let goblinMaxHp = 18;
+let isDefending = false;
+let combatActive = false;
+
+function rollK6() {
+  return Math.floor(Math.random() * 6) + 1;
+}
+
+function startCombat() {
+  goblinHp = goblinMaxHp;
+  isDefending = false;
+  combatActive = true;
+
+  $("chatPanel").hidden = true;
+  $("combatPanel").hidden = false;
+  $("combatLog").textContent =
+    "Goblin zastępuje Ci drogę! Wybierz atak albo obronę.";
+  updateCombatDisplay();
+}
+
+function updateCombatDisplay() {
+  $("goblinHpText").textContent = `${goblinHp} / ${goblinMaxHp} HP`;
+  $("goblinHpBar").style.width =
+    `${Math.max(0, goblinHp / goblinMaxHp * 100)}%`;
+}
+
+function finishCombat(message) {
+  combatActive = false;
+  $("combatLog").textContent = message;
+  $("chatPanel").hidden = false;
+
+  setTimeout(() => {
+    $("combatPanel").hidden = true;
+  }, 1800);
+}
+
+function goblinTurn() {
+  const roll = rollK6();
+  let damage = roll;
+  let message = `Goblin rzuca K6 i wyrzuca ${roll}.`;
+
+  if (isDefending) {
+    damage = Math.max(0, roll - 3);
+    message += ` Twoja obrona zmniejsza obrażenia o 3.`;
+  }
+
+  state.hp = Math.max(0, state.hp - damage);
+  message += damage > 0
+    ? ` Goblin zadaje Ci ${damage} obrażeń.`
+    : " Dzięki obronie nie tracisz HP.";
+
+  isDefending = false;
+
+  if (state.hp <= 0) {
+    const penalty = 100 + 5 * state.level;
+    loseExperience(penalty);
+    state.hp = 10;
+
+    updateCombatDisplay();
+    render();
+    finishCombat(
+      `${message} Zostajesz pokonany. Wracasz do osady z 10 HP i tracisz ${penalty} XP.`
+    );
+    return;
+  }
+
+  updateCombatDisplay();
+  render();
+  $("combatLog").textContent = message;
+}
+
+$("attackBtn").addEventListener("click", () => {
+  if (!combatActive) return;
+
+  const roll = rollK6();
+  goblinHp = Math.max(0, goblinHp - roll);
+
+  let message = `Rzucasz K6 i wyrzucasz ${roll}. Zadajesz goblinowi ${roll} obrażeń.`;
+  updateCombatDisplay();
+
+  if (goblinHp <= 0) {
+    const goldReward = 8;
+    state.gold += goldReward;
+    const xpMessage = addExperience(25);
+    render();
+    finishCombat(
+      `${message} Goblin pada. Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
+    );
+    return;
+  }
+
+  $("combatLog").textContent = message;
+  goblinTurn();
+});
+
+$("defendBtn").addEventListener("click", () => {
+  if (!combatActive) return;
+
+  isDefending = true;
+  $("combatLog").textContent =
+    "Przygotowujesz się do obrony. Goblin wykonuje swój atak.";
+  goblinTurn();
+});
   let roll = Math.random() * 100;
 
 const adventure = adventures.find(item => {
@@ -367,6 +485,10 @@ const adventure = adventures.find(item => {
   return roll < 0;
 });
   let result = adventure.text;
+  if (adventure.reward === "goblin") {
+  startCombat();
+  return;
+}
   const successChance = itemSuccessChances[adventure.reward];
 
 if (successChance !== undefined && Math.random() * 100 >= successChance) {
