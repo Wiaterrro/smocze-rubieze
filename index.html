@@ -162,6 +162,7 @@ main > aside:nth-of-type(2) {
   <div class="actions">
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     <button id="defendBtn">🛡️ Broń się</button>
+    <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
   </div>
 </div>
     </section>
@@ -389,6 +390,15 @@ function updateCombatDisplay() {
   $("goblinHpText").textContent = `${goblinHp} / ${goblinMaxHp} HP`;
   $("goblinHpBar").style.width =
     `${Math.max(0, goblinHp / goblinMaxHp * 100)}%`;
+  const potionCount = state.inventory.filter(
+  item => item === "Mikstura leczenia"
+).length;
+
+$("potionBtn").textContent =
+  `🧪 Mikstura leczenia x${potionCount} (+20 HP)`;
+
+$("potionBtn").disabled =
+  potionCount === 0 || state.hp >= state.maxHp;
 }
 
 function finishCombat(message) {
@@ -466,6 +476,23 @@ $("defendBtn").addEventListener("click", () => {
   isDefending = true;
   $("combatLog").textContent =
     "Przygotowujesz się do obrony. Goblin wykonuje swój atak.";
+  goblinTurn();
+});
+  $("potionBtn").addEventListener("click", () => {
+  if (!combatActive || state.hp >= state.maxHp) return;
+
+  const potionIndex = state.inventory.indexOf("Mikstura leczenia");
+
+  if (potionIndex === -1) return;
+
+  state.inventory.splice(potionIndex, 1);
+  state.hp = Math.min(state.maxHp, state.hp + 20);
+
+  render();
+  updateCombatDisplay();
+  $("combatLog").textContent =
+    "Wypijasz miksturę leczenia i odzyskujesz do 20 HP.";
+
   goblinTurn();
 });
   let roll = Math.random() * 100;
