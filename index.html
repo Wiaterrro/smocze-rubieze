@@ -242,51 +242,63 @@ function addExperience(amount) {
 
     const adventures = [
   {
+    chance: 8,
     text: "W ruinach starej wieży znajdujesz sakiewkę ukrytą pod kamieniem.",
     reward: "gold"
   },
   {
+    chance: 25,
     text: "Przy leśnym strumieniu zbierasz lecznicze rośliny.",
     reward: "Zioła lecznicze"
   },
   {
+    chance: 10,
     text: "Wśród korzeni dębu znajdujesz czerwony grzyb alchemiczny.",
     reward: "Grzyb alchemiczny"
   },
   {
+    chance: 10,
     text: "Opuszczony obóz kryje zapas mikstur.",
     reward: "Mikstura leczenia"
   },
   {
+    chance: 8,
     text: "W szczelinie skalnej znajdujesz błyszczący kryształ many.",
     reward: "Kryształ many"
   },
   {
+    chance: 4,
     text: "Stary kupiec dziękuje Ci za pomoc i wręcza magiczny amulet.",
     reward: "Amulet ochrony"
   },
   {
+    chance: 1,
     text: "Wśród popiołów leży smocza łuska, ciepła w dotyku.",
     reward: "Smocza łuska"
   },
   {
+    chance: 100,
     text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę. Udaje Ci się uciec, ale odnosisz lekkie rany.",
     reward: "damage"
   },
   {
+    chance: 100,
     text: "Pomagasz zagubionemu wędrowcowi. W podzięce opowiada Ci o tajemnej ścieżce.",
     reward: "xp"
   },
   {
+    chance: 4,
     text: "W opuszczonej skrzyni znajdujesz stary miecz, który wciąż nadaje się do walki.",
     reward: "Stary miecz"
   },
   {
+    chance: 15,
     text: "Pod krzakiem malinowym zauważasz skórzaną sakiewkę.",
     reward: "gold"
   },
   {
-    text: "W jaskini odkrywasz kawałek rudy żelaza i kilka ziół.",
+    chance: 5,
+    text: "W jaskini odkrywasz kawałek rudy żelaza.",
     reward: "Ruda żelaza"
   }
 ];
@@ -326,7 +338,12 @@ function loseExperience(amount) {
 }
     
 $("exploreBtn").addEventListener("click", () => {
-  const adventure = adventures[Math.floor(Math.random() * adventures.length)];
+  let roll = Math.random() * 100;
+
+const adventure = adventures.find(item => {
+  roll -= item.chance;
+  return roll < 0;
+});
   let result = adventure.text;
 
   if (adventure.reward === "gold") {
