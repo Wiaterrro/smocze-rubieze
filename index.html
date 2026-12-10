@@ -281,11 +281,18 @@ $("exploreBtn").addEventListener("click", () => {
 });
 
     $("restBtn").addEventListener("click", () => {
-      state.hp = clamp(state.hp + 10, 0, state.maxHp);
-      state.mana = clamp(state.mana + 8, 0, state.maxMana);
-      state.story = "Odpoczywasz przy bezpiecznym ognisku. Odzyskujesz do 10 HP i 8 many.";
-      render();
-    });
+  if (state.gold < 15) {
+    state.story = "Nie masz dość złota na odpoczynek w karczmie. Potrzebujesz 15 sztuk złota.";
+    render();
+    return;
+  }
+
+  state.gold -= 15;
+  state.hp = clamp(state.hp + 10, 0, state.maxHp);
+  state.mana = clamp(state.mana + 8, 0, state.maxMana);
+  state.story = "Płacisz 15 sztuk złota i odpoczywasz w karczmie. Odzyskujesz do 10 HP i 8 many.";
+  render();
+});
 
     $("spellBtn").addEventListener("click", () => {
       if (state.mana < 8) return;
