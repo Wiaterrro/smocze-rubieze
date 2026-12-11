@@ -211,12 +211,12 @@ main > aside:nth-of-type(2) {
     <aside>
       <section class="panel">
         <div class="hero-wrap">
-<div class="hero">🧙</div>
+<div class="hero">⚔︎</div>
   <button id="equipmentOpenBtn" class="equipment-open" title="Otwórz wyposażenie"
           aria-label="Otwórz wyposażenie">🛡️</button>
 </div>
         <h2 id="charName">JacekJocek Wędrowiec</h2>
-        <p class="muted">Poziom <span id="level">1</span> · Człowiek · Mag</p>
+        <p class="muted">Poziom <span id="level">1</span> · Człowiek · Rycerz</p>
 
         <div class="stat">
           <div class="stat-label"><span>❤️ HP</span><span id="hpText"></span></div>
@@ -307,7 +307,7 @@ main > aside:nth-of-type(2) {
       <button class="equipment-slot" data-slot="necklace">📿<span>Naszyjnik</span><small></small></button>
       <button class="equipment-slot" data-slot="gloves">🧤<span>Rękawice</span><small></small></button>
       <button class="equipment-slot" data-slot="chest">🦺<span>Napierśnik</span><small></small></button>
-      <div class="equipment-center">🧙</div>
+      <div class="equipment-center">⚔︎</div>
       <button class="equipment-slot" data-slot="weapon">⚔️<span>Broń</span><small></small></button>
       <button class="equipment-slot" data-slot="legs">👖<span>Nogawice</span><small></small></button>
       <button class="equipment-slot" data-slot="shield">🛡️<span>Tarcza</span><small></small></button>
@@ -323,7 +323,7 @@ main > aside:nth-of-type(2) {
       name: "Aelwyn, Wędrowiec",
       level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
       xp: 0, totalXp: 0, gold: 12,
-      inventory: ["Kostur jesionowy", "Mikstura leczenia", "Mapa Gór Popiołu"],
+      inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
       story: "Witaj, wędrowcze. U bram osady Brzeziny czeka zwiadowczyni z wieścią o smoku. Co uczynisz?"
     };
 
@@ -500,8 +500,8 @@ function addExperience(amount) {
   while (state.xp >= xpNeeded()) {
     state.xp -= xpNeeded();
     state.level++;
-    state.maxHp += 3;
-    state.maxMana += 8;
+    state.maxHp += 8;
+    state.maxMana += 3;
     state.hp = state.maxHp;
     state.mana = state.maxMana;
 
@@ -611,8 +611,8 @@ function loseExperience(amount) {
       state.level--;
       state.xp = xpNeeded() - remaining;
 
-      state.maxHp = Math.max(30, state.maxHp - 3);
-      state.maxMana = Math.max(20, state.maxMana - 8);
+      state.maxHp = Math.max(30, state.maxHp - 8);
+      state.maxMana = Math.max(20, state.maxMana - 3);
       state.hp = Math.min(state.hp, state.maxHp);
       state.mana = Math.min(state.mana, state.maxMana);
 
@@ -796,6 +796,10 @@ let escapeUsed = false;
 function rollK6() {
   return Math.floor(Math.random() * 6) + 1;
 }
+  function getWeaponAttackBonus() {
+  const weapon = state.equipment?.weapon || "";
+  return weapon.includes("[Atak+2]") ? 2 : 0;
+}
 
 function startCombat() {
   goblinHp = goblinMaxHp;
@@ -888,10 +892,13 @@ $("attackBtn").addEventListener("click", () => {
   if (!combatActive) return;
 
   const roll = rollK6();
-  goblinHp = Math.max(0, goblinHp - roll);
+  const bonus = getWeaponAttackBonus();
+  const damage = roll + bonus;
+  goblinHp = Math.max(0, goblinHp - damage);
 
+  const bonusText = bonus > 0 ? ` + ${bonus} z miecza` : "";
   const playerMessage =
-    `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${roll} obrażeń.`;
+    `Ty rzucasz K6: ${roll}${bonusText}. Zadajesz goblinowi ${damage} obrażeń.`;
 
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
