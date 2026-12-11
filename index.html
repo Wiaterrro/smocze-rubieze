@@ -278,13 +278,13 @@ main > aside:nth-of-type(2) {
     <button id="tavernBtn">🍲 Karczmarz</button>
     <button id="alchemistBtn">⚗️ Alchemik</button>
     <button id="restBtn">🏡 Odpocznij</button>
-    <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
     <button id="leaveTownBtn">🚪 Opuść osadę</button>
   </div>
 </div>
         <div class="story" id="story"></div>
         <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
+          <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
           <button id="resetBtn">↻ Zacznij od nowa</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
@@ -786,9 +786,7 @@ $("tavernBtn").addEventListener("click", () => {
 $("alchemistBtn").addEventListener("click", () => {
   openShop("Alchemik");
 });
-    
-$("exploreBtn").addEventListener("click", () => {
-  $("fieldPotionBtn").addEventListener("click", () => {
+    $("fieldPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
 
   const potionIndex = state.inventory.indexOf("Mikstura leczenia");
@@ -813,6 +811,8 @@ $("exploreBtn").addEventListener("click", () => {
   state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
   render();
 });
+    
+  $("exploreBtn").addEventListener("click", () => {
   $("combatPanel").hidden = true;
   $("diceLog").textContent = "";
 let goblinHp = 18;
@@ -864,6 +864,12 @@ $("potionBtn").disabled =
 }
 
 function finishCombat(message) {
+  $("townPanel").hidden = true;
+  $("shopInventory").hidden = true;
+  $("story").hidden = false;
+  $("adventureActions").hidden = false;
+  $("chronicleTitle").textContent = "📜 Kronika przygody";
+  $("enterTownBtn").hidden = true;
   combatActive = false;
   $("adventurePanel").hidden = false;
   $("exploreBtn").disabled = false;
