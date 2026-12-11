@@ -163,6 +163,7 @@ main > aside:nth-of-type(2) {
 
   <div class="actions">
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
+    <button id="escapeBtn">🏃 Spróbuj uciec</button>
     <button id="defendBtn">🛡️ Broń się</button>
     <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
   </div>
@@ -403,6 +404,7 @@ let goblinHp = 18;
 let goblinMaxHp = 18;
 let isDefending = false;
 let combatActive = false;
+let escapeUsed = false;
 
 function rollK6() {
   return Math.floor(Math.random() * 6) + 1;
@@ -412,12 +414,15 @@ function startCombat() {
   goblinHp = goblinMaxHp;
   isDefending = false;
   combatActive = true;
+  $("exploreBtn").disabled = true;
   $("fieldPotionBtn").disabled = true;
   $("attackBtn").disabled = false;
   $("defendBtn").disabled = false;
   $("potionBtn").disabled = false;
   $("diceLog").textContent = "";
   $("restBtn").disabled = true;
+  escapeUsed = false;
+  $("escapeBtn").disabled = false;
 
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
@@ -442,6 +447,7 @@ $("potionBtn").disabled =
 
 function finishCombat(message) {
   combatActive = false;
+  $("exploreBtn").disabled = false;
   $("fieldPotionBtn").disabled = false;
   $("restBtn").disabled = false;
   $("attackBtn").disabled = true;
@@ -522,6 +528,24 @@ $("defendBtn").addEventListener("click", () => {
 
   isDefending = true;
 goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
+});
+  $("escapeBtn").addEventListener("click", () => {
+  if (!combatActive || escapeUsed) return;
+
+  escapeUsed = true;
+  $("escapeBtn").disabled = true;
+
+  const roll = Math.random() * 100;
+
+  if (roll < 33) {
+    $("diceLog").textContent = "Udaje Ci się uciec z walki!";
+    finishCombat("Uciekasz przed goblinem. Nie zdobywasz nagrody za walkę.");
+    return;
+  }
+
+  $("diceLog").textContent =
+    "Nie udaje Ci się uciec! Goblin wykorzystuje okazję do ataku.";
+  goblinTurn("Próbujesz uciec, ale goblin Cię dogania.");
 });
   $("potionBtn").addEventListener("click", () => {
   if (!combatActive || state.hp >= state.maxHp) return;
