@@ -267,10 +267,9 @@ main > aside:nth-of-type(2) {
     </aside>
 
     <section>
-      <div class="panel">
+      <div class="panel" id="adventurePanel">
         <h2 id="chronicleTitle">📜 Kronika przygody</h2>
         <div class="story" id="story"></div>
-        <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
         <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="restBtn">🏡 Odpocznij</button>
@@ -299,6 +298,7 @@ main > aside:nth-of-type(2) {
   </div>
 
   <p id="combatLog">Goblin zastępuje Ci drogę!</p>
+  <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
 
   <div class="actions">
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
@@ -840,7 +840,7 @@ function startCombat() {
   $("restBtn").disabled = true;
   escapeUsed = false;
   $("escapeBtn").disabled = false;
-
+  $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
     "Goblin zastępuje Ci drogę! Wybierz atak albo obronę.";
@@ -864,6 +864,7 @@ $("potionBtn").disabled =
 
 function finishCombat(message) {
   combatActive = false;
+  $("adventurePanel").hidden = false;
   $("exploreBtn").disabled = false;
   $("fieldPotionBtn").disabled = false;
   $("restBtn").disabled = false;
