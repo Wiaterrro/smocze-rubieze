@@ -257,8 +257,13 @@ main > aside:nth-of-type(2) {
 
     <aside>
       <section class="panel">
-        <h2>🎒 Plecak</h2>
-        <ul class="inventory" id="inventory"></ul>
+        <h2>
+  <button id="backpackToggleBtn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="inventory">🎒 Plecak</button>
+</h2>
+<ul class="inventory" id="inventory"></ul>
 <div id="shopInventory" hidden>
   <h3 id="shopTitle">Oferta sklepu</h3>
   <ul id="shopItems" class="inventory"></ul>
@@ -367,6 +372,13 @@ main > aside:nth-of-type(2) {
   state.totalXp = 0;
 }
     const $ = id => document.getElementById(id);
+$("backpackToggleBtn").addEventListener("click", () => {
+  const inventory = $("inventory");
+  const isOpen = !inventory.hidden;
+
+  inventory.hidden = isOpen;
+  $("backpackToggleBtn").setAttribute("aria-expanded", String(!isOpen));
+});
     const equipmentSlots = {
   helmet: { label: "Hełm", accepts: ["hełm", "helm"] },
   necklace: { label: "Naszyjnik", accepts: ["amulet", "naszyjnik"] },
