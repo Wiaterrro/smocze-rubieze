@@ -413,41 +413,6 @@ function leaveTown() {
 $("enterTownBtn").addEventListener("click", enterTown);
 $("leaveTownBtn").addEventListener("click", leaveTown);
     
-const shopStock = {
-  "Kowal": [
-    { name: "Stary miecz", price: 60 },
-    { name: "Amulet ochrony", price: 50 }
-  ],
-  "Kupiec": [
-    { name: "Mikstura leczenia", price: 20 },
-    { name: "Zioła lecznicze", price: 8 }
-  ],
-  "Alchemik": [
-    { name: "Kryształ many", price: 18 },
-    { name: "Grzyb alchemiczny", price: 12 }
-  ],
-  "Karczmarz": [
-    { name: "Zwój zadania: Zaginiony podróżnik", price: 100 },
-    { name: "Zwój zadania: Leśne potwory", price: 100 },
-    { name: "Zwój zadania: Stara kopalnia", price: 100 }
-  ]
-};
-
-let townStock = {};
-
-function generateTownStock() {
-  townStock = {};
-
-  for (const shopName in shopStock) {
-    townStock[shopName] = shopStock[shopName]
-      .map(item => ({
-        ...item,
-        quantity: Math.floor(Math.random() * 6)
-      }))
-      .filter(item => item.quantity > 0);
-  }
-}
-
 function openShop(shopName) {
   $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
@@ -493,41 +458,6 @@ function openShop(shopName) {
 
       render();
       openShop(shopName);
-      alert(`Kupiono: ${item.name}.`);
-    });
-
-    li.appendChild(button);
-    $("shopItems").appendChild(li);
-  });
-}
-
-function openShop(shopName) {
-  $("shopInventory").hidden = false;
-  $("shopTitle").textContent = `🎒 Plecak: ${shopName}`;
-  $("shopItems").replaceChildren();
-
-  shopStock[shopName].forEach(item => {
-    const li = document.createElement("li");
-    const button = document.createElement("button");
-
-    button.textContent = `${item.name} — ${item.price} złota`;
-
-    button.addEventListener("click", () => {
-      const answer = confirm(
-        `Czy na pewno chcesz kupić: ${item.name} za ${item.price} złota?`
-      );
-
-      if (!answer) return;
-
-      if (state.gold < item.price) {
-        alert("Masz za mało złota na ten przedmiot.");
-        return;
-      }
-
-      state.gold -= item.price;
-      state.inventory.push(item.name);
-      render();
-      alert(`Kupiono: ${item.name}.`);
     });
 
     li.appendChild(button);
