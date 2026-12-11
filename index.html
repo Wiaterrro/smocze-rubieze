@@ -292,7 +292,7 @@ main > aside:nth-of-type(2) {
 
       </div>
       <div class="panel" id="combatPanel" hidden>
-  <h2>⚔️ Walka z goblinem</h2>
+  <h2 id="enemyTitle">⚔️ Walka</h2>
   <p>Goblin: <strong id="goblinHpText">18 / 18 HP</strong></p>
   <div class="bar">
     <div id="goblinHpBar" class="fill hp" style="width: 100%"></div>
@@ -540,7 +540,7 @@ function addExperience(amount) {
 
     const adventures = [
   {
-    chance: 8,
+    chance: 4,
     text: "W ruinach starej wieży znajdujesz sakiewkę ukrytą pod kamieniem.",
     reward: "gold"
   },
@@ -598,6 +598,11 @@ function addExperience(amount) {
     chance: 5,
     text: "W jaskini próbujesz zebrać kawałek rudy żelaza.",
     reward: "Ruda żelaza"
+  },
+  {
+    chance: 4,
+    text: "Na leśnej ścieżce zastępuje Ci drogę wielki pająk!",
+    reward: "spider"
   }
 ];
 
@@ -819,6 +824,9 @@ $("alchemistBtn").addEventListener("click", () => {
   $("diceLog").textContent = "";
 let goblinHp = 18;
 let goblinMaxHp = 18;
+let enemyName = "Goblin";
+let enemyXpReward = 25;
+let enemyIsSpider = false;
 let isDefending = false;
 let escapeUsed = false;
 
@@ -830,8 +838,15 @@ function rollK6() {
   return weapon.includes("[Atak+2]") ? 2 : 0;
 }
 
-function startCombat() {
+function startCombat(name = "Goblin", hp = 18) {
+  enemyName = name;
+  goblinMaxHp = hp;
   goblinHp = goblinMaxHp;
+  enemyIsSpider = name === "Pająk";
+  enemyXpReward = enemyIsSpider ? 20 : 25;
+
+  $("enemyTitle").textContent = `⚔️ Walka z ${enemyName.toLowerCase()}`;
+
   isDefending = false;
   combatActive = true;
   $("exploreBtn").disabled = true;
@@ -846,7 +861,7 @@ function startCombat() {
   $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
-    "Goblin zastępuje Ci drogę! Wybierz atak albo obronę.";
+    `${enemyName} zastępuje Ci drogę! Wybierz atak albo obronę.`;
   updateCombatDisplay();
 }
 
@@ -888,7 +903,7 @@ function finishCombat(message) {
 function goblinTurn(playerMessage) {
   const roll = rollK6();
   let damage = roll;
-  let goblinMessage = `Goblin rzuca K6: ${roll}.`;
+  let goblinMessage = `${enemyName} rzuca K6: ${roll}.`;
 
   if (isDefending) {
     damage = Math.max(0, roll - 3);
@@ -898,7 +913,7 @@ function goblinTurn(playerMessage) {
   state.hp = Math.max(0, state.hp - damage);
 
   if (damage > 0) {
-    goblinMessage += ` Goblin zadaje Ci ${damage} obrażeń.`;
+    goblinMessage += ` ${enemyName} zadaje Ci ${damage} obrażeń.`;
   } else {
     goblinMessage += " Dzięki obronie nie tracisz HP.";
   }
@@ -939,13 +954,28 @@ $("attackBtn").onclick = () => {
   updateCombatDisplay();
 
   if (goblinHp <= 0) {
-    const goldReward = 8;
-    state.gold += goldReward;
-    const xpMessage = addExperience(25);
+    const xpMessage = addExperience(enemyXpReward);
 
-    finishCombat(
-      `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
-    );
+if (enemyIsSpider) {
+  const gotSilk = Math.random() < 0.10;
+
+  if (gotSilk) {
+    state.inventory.push("Jedwab pająka");
+  }
+
+  finishCombat(
+    gotSilk
+      ? `Pokonujesz pająka! Zdobywasz 20 XP i przedmiot: Jedwab pająka. ${xpMessage}`
+      : `Pokonujesz pająka! Zdobywasz 20 XP. ${xpMessage}`
+  );
+} else {
+  const goldReward = 8;
+  state.gold += goldReward;
+
+  finishCombat(
+    `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
+  );
+}
     return;
   }
 
@@ -1009,7 +1039,12 @@ const adventure = adventures.find(item => {
 });
   let result = adventure.text;
   if (adventure.reward === "goblin") {
-  startCombat();
+  startCombat("Goblin", 18);
+  return;
+}
+
+if (adventure.reward === "spider") {
+  startCombat("Pająk", 14);
   return;
 }
   const successChance = itemSuccessChances[adventure.reward];
