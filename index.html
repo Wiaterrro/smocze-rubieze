@@ -195,6 +195,25 @@ main > aside:nth-of-type(2) {
   color: var(--gold);
   font-size: 12px;
 }
+#amuletPreview {
+  position: fixed;
+  z-index: 2000;
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid #786640;
+  border-radius: 8px;
+  padding: 5px;
+}
+
+.equipment-slot small img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  vertical-align: middle;
+}
 
 .equipment-center {
   display: grid;
@@ -327,6 +346,8 @@ main > aside:nth-of-type(2) {
     </section>
   </main>
   
+  <img id="amuletPreview" src="images/amulet-ochrony.png"
+     alt="Amulet ochrony" hidden>
 <div id="equipmentModal" class="equipment-modal" hidden>
   <div class="equipment-window" role="dialog" aria-modal="true"
        aria-labelledby="equipmentTitle">
@@ -437,6 +458,22 @@ state.inventory.forEach(item => {
 Object.entries(itemCounts).forEach(([item, count]) => {
   const li = document.createElement("li");
   li.textContent = count > 1 ? `${item} x${count}` : item;
+
+  if (item === "Amulet ochrony") {
+    li.addEventListener("mouseenter", () => {
+      $("amuletPreview").hidden = false;
+    });
+
+    li.addEventListener("mousemove", event => {
+      $("amuletPreview").style.left = `${event.clientX + 15}px`;
+      $("amuletPreview").style.top = `${event.clientY + 15}px`;
+    });
+
+    li.addEventListener("mouseleave", () => {
+      $("amuletPreview").hidden = true;
+    });
+  }
+
   $("inventory").appendChild(li);
 });
       $("story").textContent = state.story;
@@ -447,7 +484,17 @@ Object.entries(itemCounts).forEach(([item, count]) => {
 function renderEquipment() {
   document.querySelectorAll(".equipment-slot").forEach(button => {
     const item = state.equipment[button.dataset.slot];
-    button.querySelector("small").textContent = item || "Pusty";
+    const itemLabel = button.querySelector("small");
+itemLabel.replaceChildren();
+
+if (item === "Amulet ochrony") {
+  const image = document.createElement("img");
+  image.src = "images/amulet-ochrony.png";
+  image.alt = "Amulet ochrony";
+  itemLabel.appendChild(image);
+} else {
+  itemLabel.textContent = item || "Pusty";
+}
     button.title = item
       ? `${equipmentSlots[button.dataset.slot].label}: ${item}`
       : `Pusty slot: ${equipmentSlots[button.dataset.slot].label}`;
