@@ -575,12 +575,12 @@ function addExperience(amount) {
     reward: "Smocza łuska"
   },
   {
-    chance: 10,
+    chance: 6,
     text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę!",
     reward: "goblin"
   },
   {
-    chance: 8,
+    chance: 4,
     text: "Pomagasz zagubionemu wędrowcowi. W podzięce opowiada Ci o tajemnej ścieżce.",
     reward: "xp"
   },
@@ -600,7 +600,7 @@ function addExperience(amount) {
     reward: "Ruda żelaza"
   },
   {
-    chance: 4,
+    chance: 8,
     text: "Na leśnej ścieżce zastępuje Ci drogę wielki pająk!",
     reward: "spider"
   }
@@ -843,9 +843,10 @@ function startCombat(name = "Goblin", hp = 18) {
   goblinMaxHp = hp;
   goblinHp = goblinMaxHp;
   enemyIsSpider = name === "Pająk";
-  enemyXpReward = enemyIsSpider ? 20 : 25;
+  enemyXpReward = enemyIsSpider ? 10 : 25;
 
-  $("enemyTitle").textContent = `⚔️ Walka z ${enemyName.toLowerCase()}`;
+  const enemyNameInSentence = enemyName === "Goblin" ? "goblinem" : "pająkiem";
+  $("enemyTitle").textContent = `⚔️ Walka z ${enemyNameInSentence}`;
 
   isDefending = false;
   combatActive = true;
@@ -861,7 +862,7 @@ function startCombat(name = "Goblin", hp = 18) {
   $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
   $("combatLog").textContent =
-    `${enemyName} zastępuje Ci drogę! Wybierz atak albo obronę.`;
+    `${enemyName === "Goblin" ? "Goblin" : "Pająk"} zastępuje Ci drogę! Wybierz atak albo obronę.`;
   updateCombatDisplay();
 }
 
@@ -901,9 +902,12 @@ function finishCombat(message) {
 }
 
 function goblinTurn(playerMessage) {
-  const roll = rollK6();
+  const roll = enemyIsSpider
+  ? Math.floor(Math.random() * 3) + 1
+  : rollK6();
   let damage = roll;
-  let goblinMessage = `${enemyName} rzuca K6: ${roll}.`;
+  let goblinMessage =
+  `${enemyName} rzuca K${enemyIsSpider ? 3 : 6}: ${roll}.`;
 
   if (isDefending) {
     damage = Math.max(0, roll - 3);
@@ -1044,7 +1048,7 @@ const adventure = adventures.find(item => {
 }
 
 if (adventure.reward === "spider") {
-  startCombat("Pająk", 14);
+  startCombat("Pająk", 10);
   return;
 }
   const successChance = itemSuccessChances[adventure.reward];
