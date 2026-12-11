@@ -324,6 +324,16 @@ main > aside:nth-of-type(2) {
       level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
       xp: 0, totalXp: 0, gold: 12,
       inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
+      equipment: {
+        helmet: null,
+        necklace: null,
+        gloves: null,
+        chest: null,
+        legs: null,
+        boots: null,
+        shield: null,
+        weapon: null
+      },
       story: "Witaj, wędrowcze. U bram osady Brzeziny czeka zwiadowczyni z wieścią o smoku. Co uczynisz?"
     };
 
@@ -348,7 +358,7 @@ main > aside:nth-of-type(2) {
   legs: { label: "Nogawice", accepts: ["nogawice", "spodnie"] },
   boots: { label: "Buty", accepts: ["buty", "but"] },
   shield: { label: "Tarcza", accepts: ["tarcza"] },
-  weapon: { label: "Broń", accepts: ["miecz", "kostur", "kij", "topór", "luk", "łuk"] }
+  weapon: { label: "Broń", accepts: ["miecz", "kostur", "nóż", "kij", "topór", "luk", "łuk"] }
 };
 
 if (!state.equipment) {
@@ -1039,7 +1049,20 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 
     $("resetBtn").addEventListener("click", () => {
       if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
-      state = {...initialState, inventory: [...initialState.inventory]};
+      state = {
+        ...initialState,
+        inventory: [...initialState.inventory],
+        equipment: {
+        helmet: null,
+        necklace: null,
+        gloves: null,
+        chest: null,
+        legs: null,
+        boots: null,
+        shield: null,
+        weapon: null
+        }
+      };
       $("chatLog").replaceChildren();
       render();
     });
