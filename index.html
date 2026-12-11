@@ -894,6 +894,7 @@ $("attackBtn").addEventListener("click", () => {
   const roll = rollK6();
   const bonus = getWeaponAttackBonus();
   const damage = roll + bonus;
+
   goblinHp = Math.max(0, goblinHp - damage);
 
   const bonusText = bonus > 0 ? ` + ${bonus} z miecza` : "";
