@@ -211,6 +211,7 @@ main > aside:nth-of-type(2) {
     const $ = id => document.getElementById(id);
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    let combatActive = false;
 
     function render() {
       $("charName").textContent = state.name;
@@ -387,6 +388,41 @@ function loseExperience(amount) {
     }
   }
 }
+    const shopStock = {
+  "Kowal": [
+    { name: "Stary miecz", price: 30 },
+    { name: "Amulet ochrony", price: 50 }
+  ],
+  "Kupiec": [
+    { name: "Mikstura leczenia", price: 20 },
+    { name: "Zioła lecznicze", price: 8 }
+  ],
+  "Alchemik": [
+    { name: "Kryształ many", price: 18 },
+    { name: "Grzyb alchemiczny", price: 12 }
+  ],
+  "Karczmarz": [
+    { name: "Zwój zadania: Zaginiony podróżnik", price: 100 },
+    { name: "Zwój zadania: Leśne potwory", price: 100 },
+    { name: "Zwój zadania: Stara kopalnia", price: 100 }
+  ]
+};
+
+let townStock = {};
+
+function generateTownStock() {
+  townStock = {};
+
+  for (const shopName in shopStock) {
+    townStock[shopName] = shopStock[shopName]
+      .map(item => ({
+        ...item,
+        quantity: Math.floor(Math.random() * 6)
+      }))
+      .filter(item => item.quantity > 0);
+  }
+}
+    
 function enterTown() {
   generateTownStock();
 
@@ -514,7 +550,6 @@ $("exploreBtn").addEventListener("click", () => {
 let goblinHp = 18;
 let goblinMaxHp = 18;
 let isDefending = false;
-let combatActive = false;
 let escapeUsed = false;
 
 function rollK6() {
