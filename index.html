@@ -269,16 +269,7 @@ main > aside:nth-of-type(2) {
     <section>
       <div class="panel" id="adventurePanel">
         <h2 id="chronicleTitle">📜 Kronika przygody</h2>
-        <div class="story" id="story"></div>
-        <div class="actions" id="adventureActions">
-          <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
-          <button id="restBtn">🏡 Odpocznij</button>
-          <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
-          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
-          <button id="resetBtn">↻ Zacznij od nowa</button>
-          <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
-        </div>
-<div id="townPanel" hidden>
+        <div id="townPanel" hidden>
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
 
   <div class="actions">
@@ -286,9 +277,19 @@ main > aside:nth-of-type(2) {
     <button id="merchantBtn">🛒 Kupiec</button>
     <button id="tavernBtn">🍲 Karczmarz</button>
     <button id="alchemistBtn">⚗️ Alchemik</button>
+    <button id="restBtn">🏡 Odpocznij</button>
+    <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
     <button id="leaveTownBtn">🚪 Opuść osadę</button>
   </div>
 </div>
+        <div class="story" id="story"></div>
+        <div class="actions" id="adventureActions">
+          <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
+          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
+          <button id="resetBtn">↻ Zacznij od nowa</button>
+          <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
+        </div>
+
       </div>
       <div class="panel" id="combatPanel" hidden>
   <h2>⚔️ Walka z goblinem</h2>
