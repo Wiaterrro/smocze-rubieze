@@ -693,6 +693,7 @@ function generateTownStock() {
     
 function enterTown() {
   generateTownStock();
+  $("exploreBtn").hidden = true;
 
   $("chronicleTitle").textContent = "🏘️ Spokojna Osada";
   $("story").hidden = true;
@@ -703,6 +704,7 @@ function enterTown() {
 }
 
 function leaveTown() {
+  $("exploreBtn").hidden = false;
   $("townPanel").hidden = true;
   $("shopInventory").hidden = true;
   $("story").hidden = false;
