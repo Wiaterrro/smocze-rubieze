@@ -21,11 +21,18 @@
       margin: 0; background: var(--bg); color: var(--text);
       font: 16px/1.5 Georgia, serif;
     }
-    header {
-      padding: 22px max(20px, calc((100% - 1100px)/2));
-      background: linear-gradient(120deg, #20271c, #342719);
-      border-bottom: 1px solid #55503a;
-    }
+header {
+  position: relative;
+  padding: 22px max(20px, calc((100% - 1100px)/2));
+  background: linear-gradient(120deg, #20271c, #342719);
+  border-bottom: 1px solid #55503a;
+}
+
+header #resetBtn {
+  position: absolute;
+  top: 22px;
+  right: max(20px, calc((100% - 1100px)/2));
+}
     h1 { margin: 0; color: var(--gold); letter-spacing: 1px; }
     header p { margin: 5px 0 0; color: var(--muted); }
     main {
@@ -222,6 +229,7 @@ main > aside:nth-of-type(2) {
   <header>
     <h1>🐉 Smocze Rubieże</h1>
     <p>Opowieść o odwadze, pradawnej magii i smokach z Gór Popiołu.</p>
+    <button id="resetBtn">↻ Zacznij od nowa</button>
   </header>
 
   <main>
@@ -295,7 +303,6 @@ main > aside:nth-of-type(2) {
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
-          <button id="resetBtn">↻ Zacznij od nowa</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
 
