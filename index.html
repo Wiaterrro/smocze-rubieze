@@ -162,7 +162,7 @@ main > aside:nth-of-type(2) {
   <div class="actions">
     <button id="blacksmithBtn">⚒️ Kowal</button>
     <button id="merchantBtn">🛒 Kupiec</button>
-    <button id="tavernBtn">🍲 Karczma — odpocznij za 15 złota</button>
+    <button id="tavernBtn">🍲 Karczmarz</button>
     <button id="alchemistBtn">⚗️ Alchemik</button>
     <button id="leaveTownBtn">🚪 Opuść osadę</button>
   </div>
@@ -423,6 +423,11 @@ const shopStock = {
   "Alchemik": [
     { name: "Kryształ many", price: 18 },
     { name: "Grzyb alchemiczny", price: 12 }
+  ],
+  "Karczmarz": [
+    { name: "Zwój zadania: Zaginiony podróżnik", price: 200 },
+    { name: "Zwój zadania: Leśne potwory", price: 200 },
+    { name: "Zwój zadania: Stara kopalnia", price: 200 }
   ]
 };
 
@@ -469,20 +474,9 @@ $("merchantBtn").addEventListener("click", () => {
 });
 
 $("tavernBtn").addEventListener("click", () => {
-  const price = 15;
-
-  if (state.gold < price) {
-    $("townMessage").textContent =
-      `Odpoczynek w karczmie kosztuje ${price} złota. Nie masz wystarczająco złota.`;
-    return;
-  }
-
-  state.gold -= price;
-  state.hp = Math.min(state.maxHp, state.hp + 10);
-  state.mana = Math.min(state.maxMana, state.mana + 8);
-  render();
+  openShop("Karczmarz");
   $("townMessage").textContent =
-    `Płacisz ${price} złota i odpoczywasz. Odzyskujesz do 10 HP i 8 many.`;
+    "Karczmarz pokazuje Ci zwoje z dostępnymi zadaniami.";
 });
 
 $("alchemistBtn").addEventListener("click", () => {
