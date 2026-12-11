@@ -136,6 +136,10 @@ main > aside:nth-of-type(2) {
       <section class="panel">
         <h2>🎒 Plecak</h2>
         <ul class="inventory" id="inventory"></ul>
+<div id="shopInventory" hidden>
+  <h3 id="shopTitle">Oferta sklepu</h3>
+  <ul id="shopItems" class="inventory"></ul>
+</div>
       </section>
     </aside>
 
@@ -394,6 +398,7 @@ function enterTown() {
 
 function leaveTown() {
   $("townPanel").hidden = true;
+  $("shopInventory").hidden = true;
   $("story").hidden = false;
   $("adventureActions").hidden = false;
   $("chronicleTitle").textContent = "📜 Kronika przygody";
@@ -405,37 +410,62 @@ function leaveTown() {
 
 $("enterTownBtn").addEventListener("click", enterTown);
 $("leaveTownBtn").addEventListener("click", leaveTown);
+    
+const shopStock = {
+  "Kowal": [
+    { name: "Stary miecz", price: 30 },
+    { name: "Amulet ochrony", price: 50 }
+  ],
+  "Kupiec": [
+    { name: "Mikstura leczenia", price: 20 },
+    { name: "Zioła lecznicze", price: 8 }
+  ],
+  "Alchemik": [
+    { name: "Kryształ many", price: 18 },
+    { name: "Grzyb alchemiczny", price: 12 }
+  ]
+};
 
+function openShop(shopName) {
+  $("shopInventory").hidden = false;
+  $("shopTitle").textContent = `🎒 Plecak: ${shopName}`;
+  $("shopItems").replaceChildren();
+
+  shopStock[shopName].forEach(item => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+
+    button.textContent = `${item.name} — ${item.price} złota`;
+
+    button.addEventListener("click", () => {
+      const answer = confirm(
+        `Czy na pewno chcesz kupić: ${item.name} za ${item.price} złota?`
+      );
+
+      if (!answer) return;
+
+      if (state.gold < item.price) {
+        alert("Masz za mało złota na ten przedmiot.");
+        return;
+      }
+
+      state.gold -= item.price;
+      state.inventory.push(item.name);
+      render();
+      alert(`Kupiono: ${item.name}.`);
+    });
+
+    li.appendChild(button);
+    $("shopItems").appendChild(li);
+  });
+}
+    
 $("blacksmithBtn").addEventListener("click", () => {
-  const price = 30;
-
-  if (state.gold < price) {
-    $("townMessage").textContent =
-      `Kowal oferuje stary miecz za ${price} złota, ale nie masz wystarczająco złota.`;
-    return;
-  }
-
-  state.gold -= price;
-  state.inventory.push("Stary miecz");
-  render();
-  $("townMessage").textContent =
-    `Kupujesz stary miecz za ${price} złota. Kowal wraca do pracy.`;
+  openShop("Kowal");
 });
 
 $("merchantBtn").addEventListener("click", () => {
-  const price = 20;
-
-  if (state.gold < price) {
-    $("townMessage").textContent =
-      `Kupiec sprzedaje miksturę leczenia za ${price} złota, ale brakuje Ci złota.`;
-    return;
-  }
-
-  state.gold -= price;
-  state.inventory.push("Mikstura leczenia");
-  render();
-  $("townMessage").textContent =
-    `Kupujesz miksturę leczenia za ${price} złota.`;
+  openShop("Kupiec");
 });
 
 $("tavernBtn").addEventListener("click", () => {
@@ -456,20 +486,9 @@ $("tavernBtn").addEventListener("click", () => {
 });
 
 $("alchemistBtn").addEventListener("click", () => {
-  const price = 18;
-
-  if (state.gold < price) {
-    $("townMessage").textContent =
-      `Alchemik oferuje kryształ many za ${price} złota, ale nie masz wystarczająco złota.`;
-    return;
-  }
-
-  state.gold -= price;
-  state.inventory.push("Kryształ many");
-  render();
-  $("townMessage").textContent =
-    `Kupujesz kryształ many za ${price} złota.`;
+  openShop("Alchemik");
 });
+    
 $("exploreBtn").addEventListener("click", () => {
   $("fieldPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
