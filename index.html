@@ -96,6 +96,109 @@ main > aside:nth-of-type(2) {
     grid-row: auto;
   }
 }
+    .hero-wrap {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 8px;
+}
+
+.hero { margin: 0; }
+
+.equipment-open {
+  position: absolute;
+  right: -30px;
+  bottom: 4px;
+  padding: 5px 8px;
+  font-size: 20px;
+}
+
+.equipment-modal[hidden],
+.equipment-choices[hidden] {
+  display: none;
+}
+
+.equipment-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 75%);
+}
+
+.equipment-window {
+  position: relative;
+  width: min(520px, 100%);
+  padding: 24px;
+  border: 1px solid #786640;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 15px 55px #000;
+}
+
+.equipment-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+}
+
+.equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(80px, 1fr));
+  gap: 10px;
+  margin: 20px auto;
+  max-width: 390px;
+}
+
+.equipment-slot {
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 25px;
+}
+
+.equipment-slot span {
+  font-size: 14px;
+}
+
+.equipment-slot small {
+  min-height: 18px;
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.equipment-center {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  border: 1px dashed #786640;
+  border-radius: 8px;
+  font-size: 42px;
+}
+
+.equipment-choices {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+}
+
+.equipment-choices button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+
+@media (max-width: 420px) {
+  .equipment-window { padding: 18px 12px; }
+  .equipment-grid { gap: 6px; }
+  .equipment-slot { min-height: 78px; padding: 6px; }
+}
   </style>
 </head>
 <body>
@@ -107,7 +210,11 @@ main > aside:nth-of-type(2) {
   <main>
     <aside>
       <section class="panel">
-        <div class="hero">🧙</div>
+        <div class="hero-wrap">
+<div class="hero">🧙</div>
+  <button id="equipmentOpenBtn" class="equipment-open" title="Otwórz wyposażenie"
+          aria-label="Otwórz wyposażenie">🛡️</button>
+</div>
         <h2 id="charName">JacekJocek Wędrowiec</h2>
         <p class="muted">Poziom <span id="level">1</span> · Człowiek · Mag</p>
 
@@ -186,7 +293,31 @@ main > aside:nth-of-type(2) {
 </div>
     </section>
   </main>
+  
+<div id="equipmentModal" class="equipment-modal" hidden>
+  <div class="equipment-window" role="dialog" aria-modal="true"
+       aria-labelledby="equipmentTitle">
+    <button id="equipmentCloseBtn" class="equipment-close"
+            aria-label="Zamknij wyposażenie">✕</button>
+    <h2 id="equipmentTitle">Wyposażenie</h2>
+    <p class="muted">Wybierz slot, aby założyć lub zdjąć przedmiot.</p>
 
+    <div class="equipment-grid">
+      <button class="equipment-slot" data-slot="helmet">⛑️<span>Hełm</span><small></small></button>
+      <button class="equipment-slot" data-slot="necklace">📿<span>Naszyjnik</span><small></small></button>
+      <button class="equipment-slot" data-slot="gloves">🧤<span>Rękawice</span><small></small></button>
+      <button class="equipment-slot" data-slot="chest">🦺<span>Napierśnik</span><small></small></button>
+      <div class="equipment-center">🧙</div>
+      <button class="equipment-slot" data-slot="weapon">⚔️<span>Broń</span><small></small></button>
+      <button class="equipment-slot" data-slot="legs">👖<span>Nogawice</span><small></small></button>
+      <button class="equipment-slot" data-slot="shield">🛡️<span>Tarcza</span><small></small></button>
+      <button class="equipment-slot" data-slot="boots">🥾<span>Buty</span><small></small></button>
+    </div>
+
+    <div id="equipmentChoices" class="equipment-choices" hidden></div>
+  </div>
+</div>
+  
   <script>
     const initialState = {
       name: "Aelwyn, Wędrowiec",
@@ -209,6 +340,22 @@ main > aside:nth-of-type(2) {
   state.totalXp = 0;
 }
     const $ = id => document.getElementById(id);
+    const equipmentSlots = {
+  helmet: { label: "Hełm", accepts: ["hełm", "helm"] },
+  necklace: { label: "Naszyjnik", accepts: ["amulet", "naszyjnik"] },
+  gloves: { label: "Rękawice", accepts: ["rękawice", "rekawice"] },
+  chest: { label: "Napierśnik", accepts: ["napierśnik", "zbroja"] },
+  legs: { label: "Nogawice", accepts: ["nogawice", "spodnie"] },
+  boots: { label: "Buty", accepts: ["buty", "but"] },
+  shield: { label: "Tarcza", accepts: ["tarcza"] },
+  weapon: { label: "Broń", accepts: ["miecz", "kostur", "kij", "topór", "luk", "łuk"] }
+};
+
+if (!state.equipment) {
+  state.equipment = Object.fromEntries(
+    Object.keys(equipmentSlots).map(slot => [slot, null])
+  );
+}
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
     let combatActive = false;
@@ -244,9 +391,103 @@ Object.entries(itemCounts).forEach(([item, count]) => {
 });
       $("story").textContent = state.story;
       $("spellBtn").disabled = state.mana < 8;
+      renderEquipment();
       save();
     }
+function renderEquipment() {
+  document.querySelectorAll(".equipment-slot").forEach(button => {
+    const item = state.equipment[button.dataset.slot];
+    button.querySelector("small").textContent = item || "Pusty";
+    button.title = item
+      ? `${equipmentSlots[button.dataset.slot].label}: ${item}`
+      : `Pusty slot: ${equipmentSlots[button.dataset.slot].label}`;
+  });
+}
 
+function openEquipment() {
+  $("equipmentModal").hidden = false;
+  $("equipmentChoices").hidden = true;
+  renderEquipment();
+}
+
+function closeEquipment() {
+  $("equipmentModal").hidden = true;
+  $("equipmentChoices").hidden = true;
+}
+
+function showEquipmentChoices(slot) {
+  const config = equipmentSlots[slot];
+  const choices = $("equipmentChoices");
+  choices.replaceChildren();
+  choices.hidden = false;
+
+  const heading = document.createElement("strong");
+  heading.textContent = `${config.label} — wybierz przedmiot:`;
+  choices.appendChild(heading);
+
+  const matches = state.inventory.filter(item =>
+    config.accepts.some(word => item.toLowerCase().includes(word))
+  );
+
+  if (matches.length === 0 && !state.equipment[slot]) {
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "Nie masz w plecaku pasującego przedmiotu.";
+    choices.appendChild(note);
+    return;
+  }
+
+  if (state.equipment[slot]) {
+    const removeButton = document.createElement("button");
+    removeButton.textContent = `Zdejmij: ${state.equipment[slot]}`;
+    removeButton.addEventListener("click", () => {
+      state.inventory.push(state.equipment[slot]);
+      state.equipment[slot] = null;
+      render();
+      renderEquipment();
+      showEquipmentChoices(slot);
+    });
+    choices.appendChild(removeButton);
+  }
+
+  [...new Set(matches)].forEach(item => {
+    const button = document.createElement("button");
+    const count = state.inventory.filter(entry => entry === item).length;
+    button.textContent = count > 1 ? `${item} x${count}` : item;
+
+    button.addEventListener("click", () => {
+      const index = state.inventory.indexOf(item);
+      if (index === -1) return;
+
+      state.inventory.splice(index, 1);
+
+      if (state.equipment[slot]) {
+        state.inventory.push(state.equipment[slot]);
+      }
+
+      state.equipment[slot] = item;
+      render();
+      renderEquipment();
+      showEquipmentChoices(slot);
+    });
+
+    choices.appendChild(button);
+  });
+}
+
+$("equipmentOpenBtn").addEventListener("click", openEquipment);
+$("equipmentCloseBtn").addEventListener("click", closeEquipment);
+
+$("equipmentModal").addEventListener("click", event => {
+  if (event.target === $("equipmentModal")) closeEquipment();
+});
+
+document.querySelectorAll(".equipment-slot").forEach(button => {
+  button.addEventListener("click", () => {
+    showEquipmentChoices(button.dataset.slot);
+  });
+});
+    
     function xpNeeded() {
   return 100 + (state.level - 1) * 25;
 }
@@ -260,7 +501,7 @@ function addExperience(amount) {
     state.xp -= xpNeeded();
     state.level++;
     state.maxHp += 3;
-    state.maxMana += 7;
+    state.maxMana += 8;
     state.hp = state.maxHp;
     state.mana = state.maxMana;
 
@@ -371,7 +612,7 @@ function loseExperience(amount) {
       state.xp = xpNeeded() - remaining;
 
       state.maxHp = Math.max(30, state.maxHp - 3);
-      state.maxMana = Math.max(20, state.maxMana - 7);
+      state.maxMana = Math.max(20, state.maxMana - 8);
       state.hp = Math.min(state.hp, state.maxHp);
       state.mana = Math.min(state.mana, state.maxMana);
 
