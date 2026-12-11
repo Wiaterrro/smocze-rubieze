@@ -141,16 +141,28 @@ main > aside:nth-of-type(2) {
 
     <section>
       <div class="panel">
-        <h2>📜 Kronika przygody</h2>
+        <h2 id="chronicleTitle">📜 Kronika przygody</h2>
         <div class="story" id="story"></div>
         <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
-        <div class="actions">
+        <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="restBtn">🏡 Odpocznij</button>
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
           <button id="resetBtn">↻ Zacznij od nowa</button>
+          <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
+<div id="townPanel" hidden>
+  <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
+
+  <div class="actions">
+    <button id="blacksmithBtn">⚒️ Kowal</button>
+    <button id="merchantBtn">🛒 Kupiec</button>
+    <button id="tavernBtn">🍲 Karczma — odpocznij za 15 złota</button>
+    <button id="alchemistBtn">⚗️ Alchemik</button>
+    <button id="leaveTownBtn">🚪 Opuść osadę</button>
+  </div>
+</div>
       </div>
       <div class="panel" id="combatPanel" hidden>
   <h2>⚔️ Walka z goblinem</h2>
@@ -371,7 +383,92 @@ function loseExperience(amount) {
     }
   }
 }
-    
+function enterTown() {
+  $("chronicleTitle").textContent = "🏘️ Spokojna Osada";
+  $("story").hidden = true;
+  $("adventureActions").hidden = true;
+  $("townPanel").hidden = false;
+  $("townMessage").textContent =
+    "Witaj w spokojnej osadzie. Wybierz, kogo chcesz odwiedzić.";
+}
+
+function leaveTown() {
+  $("townPanel").hidden = true;
+  $("story").hidden = false;
+  $("adventureActions").hidden = false;
+  $("chronicleTitle").textContent = "📜 Kronika przygody";
+  $("enterTownBtn").hidden = true;
+  state.story = "Opuszczasz osadę i wracasz na szlak.";
+  render();
+}
+
+$("enterTownBtn").addEventListener("click", enterTown);
+$("leaveTownBtn").addEventListener("click", leaveTown);
+
+$("blacksmithBtn").addEventListener("click", () => {
+  const price = 30;
+
+  if (state.gold < price) {
+    $("townMessage").textContent =
+      `Kowal oferuje stary miecz za ${price} złota, ale nie masz wystarczająco złota.`;
+    return;
+  }
+
+  state.gold -= price;
+  state.inventory.push("Stary miecz");
+  render();
+  $("townMessage").textContent =
+    `Kupujesz stary miecz za ${price} złota. Kowal wraca do pracy.`;
+});
+
+$("merchantBtn").addEventListener("click", () => {
+  const price = 20;
+
+  if (state.gold < price) {
+    $("townMessage").textContent =
+      `Kupiec sprzedaje miksturę leczenia za ${price} złota, ale brakuje Ci złota.`;
+    return;
+  }
+
+  state.gold -= price;
+  state.inventory.push("Mikstura leczenia");
+  render();
+  $("townMessage").textContent =
+    `Kupujesz miksturę leczenia za ${price} złota.`;
+});
+
+$("tavernBtn").addEventListener("click", () => {
+  const price = 15;
+
+  if (state.gold < price) {
+    $("townMessage").textContent =
+      `Odpoczynek w karczmie kosztuje ${price} złota. Nie masz wystarczająco złota.`;
+    return;
+  }
+
+  state.gold -= price;
+  state.hp = Math.min(state.maxHp, state.hp + 10);
+  state.mana = Math.min(state.maxMana, state.mana + 8);
+  render();
+  $("townMessage").textContent =
+    `Płacisz ${price} złota i odpoczywasz. Odzyskujesz do 10 HP i 8 many.`;
+});
+
+$("alchemistBtn").addEventListener("click", () => {
+  const price = 18;
+
+  if (state.gold < price) {
+    $("townMessage").textContent =
+      `Alchemik oferuje kryształ many za ${price} złota, ale nie masz wystarczająco złota.`;
+    return;
+  }
+
+  state.gold -= price;
+  state.inventory.push("Kryształ many");
+  render();
+  $("townMessage").textContent =
+    `Kupujesz kryształ many za ${price} złota.`;
+});
 $("exploreBtn").addEventListener("click", () => {
   $("fieldPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
@@ -564,6 +661,14 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 
   goblinTurn();
 });
+  if (Math.random() < 0.10) {
+  state.story = "Po drodze dostrzegasz spokojną osadę.";
+  render();
+  $("enterTownBtn").hidden = false;
+  return;
+}
+
+$("enterTownBtn").hidden = true;
   let roll = Math.random() * 100;
 
 const adventure = adventures.find(item => {
