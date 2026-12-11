@@ -1045,25 +1045,43 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
       render();
     });
 
-    $("resetBtn").addEventListener("click", () => {
-      if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
-      state = {
-        ...initialState,
-        inventory: [...initialState.inventory],
-        equipment: {
-        helmet: null,
-        necklace: null,
-        gloves: null,
-        chest: null,
-        legs: null,
-        boots: null,
-        shield: null,
-        weapon: null
-        }
-      };
-      $("chatLog").replaceChildren();
-      render();
-    });
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
+
+  combatActive = false;
+
+  state = {
+    ...initialState,
+    inventory: [...initialState.inventory],
+    equipment: {
+      helmet: null,
+      necklace: null,
+      gloves: null,
+      chest: null,
+      legs: null,
+      boots: null,
+      shield: null,
+      weapon: null
+    }
+  };
+
+  $("combatPanel").hidden = true;
+  $("townPanel").hidden = true;
+  $("shopInventory").hidden = true;
+  $("story").hidden = false;
+  $("adventureActions").hidden = false;
+  $("enterTownBtn").hidden = true;
+  $("chronicleTitle").textContent = "📜 Kronika przygody";
+
+  $("exploreBtn").disabled = false;
+  $("restBtn").disabled = false;
+  $("attackBtn").disabled = true;
+  $("defendBtn").disabled = true;
+  $("escapeBtn").disabled = true;
+  $("potionBtn").disabled = true;
+
+  render();
+});
 
     render();
   </script>
