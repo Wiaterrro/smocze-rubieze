@@ -897,10 +897,10 @@ $("attackBtn").addEventListener("click", () => {
 
   goblinHp = Math.max(0, goblinHp - damage);
 
-  const bonusText = bonus > 0 ? ` + ${bonus} z miecza` : "";
-  const playerMessage =
-    `Ty rzucasz K6: ${roll}${bonusText}. Zadajesz goblinowi ${damage} obrażeń.`;
-
+  const playerMessage = bonus > 0
+    ? `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
+    : `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${damage} obrażeń.`;
+  
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
 
