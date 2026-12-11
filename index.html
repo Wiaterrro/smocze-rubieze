@@ -896,7 +896,7 @@ function goblinTurn(playerMessage) {
   render();
 }
 
-$("attackBtn").addEventListener("click", () => {
+$("attackBtn").onclick = () => {
   if (!combatActive) return;
 
   const roll = rollK6();
@@ -924,15 +924,15 @@ $("attackBtn").addEventListener("click", () => {
   }
 
   goblinTurn(playerMessage);
-});
+};
 
-$("defendBtn").addEventListener("click", () => {
+$("defendBtn").onclick = () => {
   if (!combatActive) return;
 
   isDefending = true;
 goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
-});
-  $("escapeBtn").addEventListener("click", () => {
+};
+  $("escapeBtn").onclick = () => {
   if (!combatActive || escapeUsed) return;
 
   escapeUsed = true;
@@ -949,8 +949,8 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   $("diceLog").textContent =
     "Nie udaje Ci się uciec! Goblin wykorzystuje okazję do ataku.";
   goblinTurn("Próbujesz uciec, ale goblin Cię dogania.");
-});
-  $("potionBtn").addEventListener("click", () => {
+};
+  $("potionBtn").onclick = () => {
   if (!combatActive || state.hp >= state.maxHp) return;
 
   const potionIndex = state.inventory.indexOf("Mikstura leczenia");
@@ -966,7 +966,7 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
     "Wypijasz miksturę leczenia i odzyskujesz do 20 HP.";
 
   goblinTurn();
-});
+};
   if (Math.random() < 0.10) {
   state.story = "Po drodze dostrzegasz spokojną osadę.";
   render();
