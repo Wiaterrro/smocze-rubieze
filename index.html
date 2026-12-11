@@ -450,7 +450,7 @@ function generateTownStock() {
 
 function openShop(shopName) {
   $("shopInventory").hidden = false;
-  $("shopTitle").textContent = `🎒 Oferta: ${shopName}`;
+  $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
 
   const items = townStock[shopName] || [];
@@ -467,7 +467,7 @@ function openShop(shopName) {
     const button = document.createElement("button");
 
     button.textContent =
-      `${item.name} — ${item.price} złota (x${item.quantity})`;
+      `${item.name} x${item.quantity} — ${item.price} złota`;
 
     button.addEventListener("click", () => {
       const answer = confirm(
