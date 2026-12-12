@@ -400,8 +400,7 @@ main > aside:nth-of-type(2) {
   <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
 
   <div class="actions">
-    <button id="diceRoller" class="dice-roller" type="button"
-            aria-label="Przeciągnij lub naciśnij, aby rzucić kostką">⚀</button>
+    <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     <button id="escapeBtn">🏃 Spróbuj uciec</button>
     <button id="defendBtn">🛡️ Broń się</button>
@@ -529,7 +528,6 @@ let combatActive = false;
 
 // Wynik rzutu i informacja, czy nasłuchiwacze kostki są już dodani.
 let pendingAttackRoll = null;
-let diceHandlersAttached = false;
 
     function render() {
       $("charName").textContent = state.name;
@@ -1130,54 +1128,28 @@ let enemyXpReward = 25;
 let enemyIsSpider = false;
 let isDefending = false;
 let escapeUsed = false;
-let dicePointerStart = null;
 
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 function throwAttackDie() {
   if (!combatActive || $("attackBtn").disabled) return;
 
-  const roll = rollK6();
-  pendingAttackRoll = roll;
+  $("attackBtn").disabled = true;
+
+  pendingAttackRoll = rollK6();
 
   const die = $("diceRoller");
-  die.textContent = dieFaces[roll - 1];
+  die.textContent = dieFaces[pendingAttackRoll - 1];
   die.classList.remove("rolling");
 
   // Ponowne dodanie klasy uruchamia animację przy każdym rzucie.
   void die.offsetWidth;
   die.classList.add("rolling");
 
-  $("attackBtn").click();
-}
-
-if (!diceHandlersAttached) {
-  $("diceRoller").addEventListener("pointerdown", event => {
-    if (!combatActive || $("attackBtn").disabled) return;
-
-    dicePointerStart = {
-      x: event.clientX,
-      y: event.clientY
-    };
-
-    $("diceRoller").setPointerCapture(event.pointerId);
-  });
-
-  $("diceRoller").addEventListener("pointerup", () => {
-    if (!dicePointerStart) return;
-
-    dicePointerStart = null;
-    throwAttackDie();
-  });
-
-  $("diceRoller").addEventListener("keydown", event => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      throwAttackDie();
-    }
-  });
-
-  diceHandlersAttached = true;
+  // Po zakończeniu animacji rozstrzygamy atak.
+  setTimeout(() => {
+    resolveAttack();
+  }, 550);
 }
 
 $("diceRoller").addEventListener("keydown", event => {
@@ -1299,50 +1271,61 @@ function goblinTurn(playerMessage) {
 }
 
 $("attackBtn").onclick = () => {
+  throwAttackDie();
+};
+
+  function resolveAttack() {
   if (!combatActive) return;
 
   const roll = pendingAttackRoll ?? rollK6();
   pendingAttackRoll = null;
+
   const bonus = getWeaponAttackBonus();
   const damage = roll + bonus;
 
   goblinHp = Math.max(0, goblinHp - damage);
 
   const playerMessage = bonus > 0
-    ? `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
-    : `Ty rzucasz K6: ${roll}. Zadajesz goblinowi ${damage} obrażeń.`;
-  
+    ? `Ty rzucasz K6: ${roll}. Zadajesz ${enemyName.toLowerCase()}owi ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
+    : `Ty rzucasz K6: ${roll}. Zadajesz ${enemyName.toLowerCase()}owi ${damage} obrażeń.`;
+
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
 
   if (goblinHp <= 0) {
     const xpMessage = addExperience(enemyXpReward);
 
-if (enemyIsSpider) {
-  const gotSilk = Math.random() < 0.10;
+    if (enemyIsSpider) {
+      const gotSilk = Math.random() < 0.10;
 
-  if (gotSilk) {
-    state.inventory.push("Jedwab pająka");
-  }
+      if (gotSilk) {
+        state.inventory.push("Jedwab pająka");
+      }
 
-  finishCombat(
-    gotSilk
-      ? `Pokonujesz pająka! Zdobywasz 20 XP i przedmiot: Jedwab pająka. ${xpMessage}`
-      : `Pokonujesz pająka! Zdobywasz 20 XP. ${xpMessage}`
-  );
-} else {
-  const goldReward = 8;
-  state.gold += goldReward;
+      finishCombat(
+        gotSilk
+          ? `Pokonujesz pająka! Zdobywasz 10 XP i przedmiot: Jedwab pająka. ${xpMessage}`
+          : `Pokonujesz pająka! Zdobywasz 10 XP. ${xpMessage}`
+      );
+    } else {
+      const goldReward = 8;
+      state.gold += goldReward;
 
-  finishCombat(
-    `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
-  );
-}
+      finishCombat(
+        `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
+      );
+    }
+
     return;
   }
 
   goblinTurn(playerMessage);
-};
+
+  // Można wykonać następny atak.
+  if (combatActive) {
+    $("attackBtn").disabled = false;
+  }
+}
 
 $("defendBtn").onclick = () => {
   if (!combatActive) return;
