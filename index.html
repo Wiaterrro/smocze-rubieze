@@ -276,6 +276,34 @@ main > aside:nth-of-type(2) {
   .equipment-grid { gap: 6px; }
   .equipment-slot { min-height: 78px; padding: 6px; }
 }
+    .dice-roller {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid #d8c797;
+  border-radius: 12px;
+  background: #eee9d8;
+  color: #29271f;
+  font: bold 42px/1 Georgia, serif;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.dice-roller:active {
+  cursor: grabbing;
+}
+
+.dice-roller.rolling {
+  animation: dice-roll .55s ease-out;
+}
+
+@keyframes dice-roll {
+  0% { transform: rotate(0) scale(1); }
+  35% { transform: rotate(180deg) scale(1.2); }
+  70% { transform: rotate(320deg) scale(.9); }
+  100% { transform: rotate(360deg) scale(1); }
+}
   </style>
 </head>
 <body>
@@ -372,6 +400,8 @@ main > aside:nth-of-type(2) {
   <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
 
   <div class="actions">
+    <button id="diceRoller" class="dice-roller" type="button"
+            aria-label="Przeciągnij lub naciśnij, aby rzucić kostką">⚀</button>
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     <button id="escapeBtn">🏃 Spróbuj uciec</button>
     <button id="defendBtn">🛡️ Broń się</button>
@@ -1096,6 +1126,52 @@ let enemyXpReward = 25;
 let enemyIsSpider = false;
 let isDefending = false;
 let escapeUsed = false;
+let pendingAttackRoll = null;
+let dicePointerStart = null;
+
+const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+function throwAttackDie() {
+  if (!combatActive || $("attackBtn").disabled) return;
+
+  const roll = rollK6();
+  pendingAttackRoll = roll;
+
+  const die = $("diceRoller");
+  die.textContent = dieFaces[roll - 1];
+  die.classList.remove("rolling");
+
+  // Ponowne dodanie klasy uruchamia animację przy każdym rzucie.
+  void die.offsetWidth;
+  die.classList.add("rolling");
+
+  $("attackBtn").click();
+}
+
+$("diceRoller").addEventListener("pointerdown", event => {
+  if (!combatActive || $("attackBtn").disabled) return;
+
+  dicePointerStart = {
+    x: event.clientX,
+    y: event.clientY
+  };
+
+  $("diceRoller").setPointerCapture(event.pointerId);
+});
+
+$("diceRoller").addEventListener("pointerup", () => {
+  if (!dicePointerStart) return;
+
+  dicePointerStart = null;
+  throwAttackDie();
+});
+
+$("diceRoller").addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    throwAttackDie();
+  }
+});
 
 function rollK6() {
   return Math.floor(Math.random() * 6) + 1;
@@ -1211,7 +1287,8 @@ function goblinTurn(playerMessage) {
 $("attackBtn").onclick = () => {
   if (!combatActive) return;
 
-  const roll = rollK6();
+  const roll = pendingAttackRoll ?? rollK6();
+  pendingAttackRoll = null;
   const bonus = getWeaponAttackBonus();
   const damage = roll + bonus;
 
