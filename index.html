@@ -276,7 +276,7 @@ main > aside:nth-of-type(2) {
   .equipment-grid { gap: 6px; }
   .equipment-slot { min-height: 78px; padding: 6px; }
 }
-    .dice-roller {
+.dice-roller {
   width: 64px;
   height: 64px;
   padding: 0;
@@ -284,10 +284,14 @@ main > aside:nth-of-type(2) {
   border-radius: 12px;
   background: #eee9d8;
   color: #29271f;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
   font: bold 42px/1 Georgia, serif;
-  touch-action: none;
   user-select: none;
-  cursor: grab;
 }
 
 .dice-roller:active {
