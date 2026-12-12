@@ -160,6 +160,35 @@ main > aside:nth-of-type(2) {
   background: var(--panel);
   box-shadow: 0 15px 55px #000;
 }
+.world-map-window {
+  width: min(650px, 100%);
+}
+
+.world-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.map-location {
+  min-height: 54px;
+}
+
+.map-location.selected {
+  outline: 3px solid var(--gold);
+  background: #49533c;
+}
+
+.map-location:disabled {
+  opacity: 0.45;
+}
+
+@media (max-width: 480px) {
+  .world-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 .equipment-close {
   position: absolute;
@@ -320,6 +349,7 @@ main > aside:nth-of-type(2) {
         <div class="story" id="story"></div>
         <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
+          <button id="mapOpenBtn">🌍 Pokaż mapę</button>
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
@@ -348,6 +378,31 @@ main > aside:nth-of-type(2) {
   
   <img id="amuletPreview" src="images/amulet-ochrony.png"
      alt="Amulet ochrony" hidden>
+  <div id="worldMapModal" class="equipment-modal" hidden>
+  <div class="equipment-window world-map-window"
+       role="dialog" aria-modal="true" aria-labelledby="worldMapTitle">
+    <button id="mapCloseBtn" class="equipment-close"
+            aria-label="Zamknij mapę">✕</button>
+
+    <h2 id="worldMapTitle">🗺️ Mapa Gór Popiołu</h2>
+    <p>Aktualna lokacja: <strong id="currentLocationText"></strong></p>
+    <p id="mapMessage" class="muted">
+      Wybierz lokację. Strzałki przesuwają wybór, Enter rozpoczyna podróż.
+    </p>
+
+    <div class="world-map">
+      <button class="map-location" data-location="Zaklęty Las">🌲 Zaklęty Las</button>
+      <button class="map-location" data-location="Puszcza">🌳 Puszcza</button>
+      <button class="map-location" data-location="Krań">🏕️ Krań</button>
+      <button class="map-location" data-location="Polana">🌼 Polana</button>
+      <button class="map-location" data-location="Rzeka Dusz">🌊 Rzeka Dusz</button>
+      <button class="map-location" data-location="Bagna">🌫️ Bagna</button>
+      <button class="map-location" data-location="Lochy" disabled>🔒 Lochy</button>
+    </div>
+
+    <button id="travelBtn" type="button">Podróżuj do wybranej lokacji</button>
+  </div>
+</div>
 <div id="equipmentModal" class="equipment-modal" hidden>
   <div class="equipment-window" role="dialog" aria-modal="true"
        aria-labelledby="equipmentTitle">
@@ -375,6 +430,7 @@ main > aside:nth-of-type(2) {
   <script>
     const initialState = {
       name: "JacekJocek Wędrowiec",
+      currentLocation: "Polana",
       level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
       xp: 0, totalXp: 0, gold: 12,
       inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
@@ -399,6 +455,9 @@ main > aside:nth-of-type(2) {
     }
     
     state.name = "JacekJocek Wędrowiec";
+    if (!state.currentLocation) {
+  state.currentLocation = "Polana";
+}
     
     if (typeof state.totalXp !== "number") {
   state.totalXp = 0;
@@ -572,6 +631,108 @@ function showEquipmentChoices(slot) {
   });
 }
 
+let selectedMapLocation = "Polana";
+
+const mapRoutes = {
+  "Krań": {
+    ArrowRight: "Polana"
+  },
+  "Polana": {
+    ArrowLeft: "Krań",
+    ArrowRight: "Rzeka Dusz",
+    ArrowUp: "Zaklęty Las"
+  },
+  "Rzeka Dusz": {
+    ArrowLeft: "Polana",
+    ArrowRight: "Bagna",
+    ArrowUp: "Puszcza"
+  },
+  "Bagna": {
+    ArrowLeft: "Rzeka Dusz"
+  },
+  "Zaklęty Las": {
+    ArrowDown: "Polana",
+    ArrowRight: "Puszcza"
+  },
+  "Puszcza": {
+    ArrowLeft: "Zaklęty Las",
+    ArrowDown: "Rzeka Dusz"
+  },
+  "Lochy": {}
+};
+
+function selectMapLocation(location) {
+  selectedMapLocation = location;
+
+  document.querySelectorAll(".map-location").forEach(button => {
+    button.classList.toggle(
+      "selected",
+      button.dataset.location === selectedMapLocation
+    );
+  });
+
+  $("mapMessage").textContent =
+    location === "Lochy"
+      ? "Lochy będą dostępne w późniejszym etapie."
+      : `Wybrana lokacja: ${location}.`;
+}
+
+function openWorldMap() {
+  $("worldMapModal").hidden = false;
+  $("currentLocationText").textContent = state.currentLocation;
+  selectMapLocation(state.currentLocation);
+}
+
+function closeWorldMap() {
+  $("worldMapModal").hidden = true;
+}
+
+$("mapOpenBtn").addEventListener("click", openWorldMap);
+$("mapCloseBtn").addEventListener("click", closeWorldMap);
+
+$("worldMapModal").addEventListener("click", event => {
+  if (event.target === $("worldMapModal")) closeWorldMap();
+});
+
+document.querySelectorAll(".map-location").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!button.disabled) {
+      selectMapLocation(button.dataset.location);
+    }
+  });
+});
+
+$("travelBtn").addEventListener("click", () => {
+  if (selectedMapLocation === "Lochy") return;
+
+  state.currentLocation = selectedMapLocation;
+  state.story = `Docierasz do lokacji: ${state.currentLocation}.`;
+  $("currentLocationText").textContent = state.currentLocation;
+  closeWorldMap();
+  render();
+});
+
+document.addEventListener("keydown", event => {
+  if ($("worldMapModal").hidden) return;
+
+  const nextLocation = mapRoutes[selectedMapLocation]?.[event.key];
+
+  if (nextLocation) {
+    event.preventDefault();
+    selectMapLocation(nextLocation);
+    return;
+  }
+
+  if (event.key === "Enter") {
+    event.preventDefault();
+    $("travelBtn").click();
+  }
+
+  if (event.key === "Escape") {
+    closeWorldMap();
+  }
+});
+    
 $("equipmentOpenBtn").addEventListener("click", openEquipment);
 $("equipmentCloseBtn").addEventListener("click", closeEquipment);
 
