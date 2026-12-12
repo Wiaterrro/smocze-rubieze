@@ -811,7 +811,12 @@ function addExperience(amount) {
     reward: "goblin"
   },
   {
-    chance: 4,
+  chance: 5,
+  text: "Na szlaku trafiasz na stare drzewo.",
+  reward: "tree"
+  },
+  {
+    chance: 8,
     text: "Pomagasz zagubionemu wędrowcowi. W podzięce opowiada Ci o tajemnej ścieżce.",
     reward: "xp"
   },
@@ -1304,6 +1309,33 @@ const adventure = adventures.find(item => {
 
 if (adventure.reward === "spider") {
   startCombat("Pająk", 10);
+  return;
+}
+    if (adventure.reward === "tree") {
+  const hasAxe = state.inventory.includes("Siekiere");
+
+  if (!hasAxe) {
+    state.story =
+      "Trafiasz na stare drzewo, ale nie masz siekiery, żeby je ściąć.";
+    render();
+    return;
+  }
+
+  const woodAmount = Math.floor(Math.random() * 4);
+
+  if (woodAmount === 0) {
+    state.story =
+      "Zabierasz się do ścinania drzewa, ale niestety jest spróchniałe w środku. Nie zdobywasz drewna.";
+  } else {
+    for (let i = 0; i < woodAmount; i++) {
+      state.inventory.push("Drewno");
+    }
+
+    state.story =
+      `Ścinasz drzewo i zdobywasz ${woodAmount} ${woodAmount === 1 ? "kawałek" : "kawałki"} drewna.`;
+  }
+
+  render();
   return;
 }
   const successChance = itemSuccessChances[adventure.reward];
