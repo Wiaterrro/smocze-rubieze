@@ -895,8 +895,11 @@ function loseExperience(amount) {
     const shopStock = {
   "Kowal": [
     { name: "Stary miecz", price: 30 },
-    { name: "Amulet ochrony", price: 50 }
-  ],
+    { name: "Amulet ochrony", price: 50 },
+    { name: "Siekiere", price: 35 },
+    { name: "Kilof", price: 30 },
+    { name: "Młot Kowala", price: 40 }
+],
   "Kupiec": [
     { name: "Mikstura leczenia", price: 20 },
     { name: "Zioła lecznicze", price: 8 }
@@ -917,12 +920,32 @@ let townStock = {};
 function generateTownStock() {
   townStock = {};
 
+  const oneOrZeroStockItems = [
+    "Siekiere",
+    "Kilof",
+    "Młot Kowala"
+  ];
+
   for (const shopName in shopStock) {
     townStock[shopName] = shopStock[shopName]
-      .map(item => ({
-        ...item,
-        quantity: Math.floor(Math.random() * 6)
-      }))
+      .map(item => {
+        const isLimitedBlacksmithItem =
+          shopName === "Kowal" &&
+          oneOrZeroStockItems.includes(item.name);
+
+        const alreadyInBackpack = state.inventory.includes(item.name);
+
+        if (isLimitedBlacksmithItem && alreadyInBackpack) {
+          return { ...item, quantity: 0 };
+        }
+
+        return {
+          ...item,
+          quantity: isLimitedBlacksmithItem
+            ? Math.floor(Math.random() * 2)
+            : Math.floor(Math.random() * 6)
+        };
+      })
       .filter(item => item.quantity > 0);
   }
 }
