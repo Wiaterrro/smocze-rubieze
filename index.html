@@ -321,7 +321,30 @@ main > aside:nth-of-type(2) {
   70% { transform: rotate(320deg) scale(.9); }
   100% { transform: rotate(360deg) scale(1); }
 }
-  </style>
+    #actionCooldown {
+  height: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #10120f;
+}
+
+#actionCooldownBar {
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+#actionCooldown.active #actionCooldownBar {
+  animation: cooldownFill 2s linear forwards;
+}
+
+@keyframes cooldownFill {
+  to { transform: scaleX(1); }
+}
+</style>
 </head>
 <body>
   <header>
@@ -403,6 +426,9 @@ main > aside:nth-of-type(2) {
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie (8 many + 10 HP)</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
+        </div>
+        <div id="actionCooldown" hidden>
+          <div id="actionCooldownBar"></div>
         </div>
 
       </div>
@@ -542,6 +568,25 @@ if (!state.equipment) {
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 let combatActive = false;
+    let exploreCoolingDown = false;
+
+function startExploreCooldown() {
+  exploreCoolingDown = true;
+  $("exploreBtn").disabled = true;
+  $("actionCooldown").hidden = false;
+
+  // Uruchamia animację paska od początku.
+  $("actionCooldown").classList.remove("active");
+  void $("actionCooldown").offsetWidth;
+  $("actionCooldown").classList.add("active");
+
+  setTimeout(() => {
+    exploreCoolingDown = false;
+    $("exploreBtn").disabled = false;
+    $("actionCooldown").hidden = true;
+    $("actionCooldown").classList.remove("active");
+  }, 2000);
+}
 
 // Wynik rzutu i informacja, czy nasłuchiwacze kostki są już dodani.
 let pendingAttackRoll = null;
@@ -1136,6 +1181,9 @@ $("alchemistBtn").addEventListener("click", () => {
 });
     
   $("exploreBtn").addEventListener("click", () => {
+  if (exploreCoolingDown) return;
+  startExploreCooldown();
+
   $("combatPanel").hidden = true;
   $("diceLog").textContent = "";
 let goblinHp = 18;
