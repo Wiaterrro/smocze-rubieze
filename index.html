@@ -338,7 +338,7 @@ main > aside:nth-of-type(2) {
 }
 
 #actionCooldown.active #actionCooldownBar {
-  animation: cooldownFill 2s linear forwards;
+  animation: cooldownFill 1s linear forwards;
 }
 
 @keyframes cooldownFill {
@@ -585,7 +585,7 @@ function startExploreCooldown() {
     $("exploreBtn").disabled = false;
     $("actionCooldown").hidden = true;
     $("actionCooldown").classList.remove("active");
-  }, 2000);
+  }, 1000);
 }
 
 // Wynik rzutu i informacja, czy nasłuchiwacze kostki są już dodani.
