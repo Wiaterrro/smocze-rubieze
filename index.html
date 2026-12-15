@@ -173,9 +173,6 @@ main > aside:nth-of-type(2) {
   background: var(--panel);
   box-shadow: 0 15px 55px #000;
 }
-.world-map-window {
-  width: min(650px, 100%);
-}
 
 .world-map {
   display: grid;
@@ -346,17 +343,16 @@ main > aside:nth-of-type(2) {
 }
 .map-scroll {
   width: 100%;
-  max-height: 75vh;
-  overflow: auto;
+  max-height: none;
+  overflow: visible;
   margin: 16px auto;
 }
 
 .world-map {
   position: relative;
   display: block;
-  flex: none;
   width: 100%;
-  max-width: 1080px;
+  max-width: none;
   margin: 0;
 }
 
@@ -378,7 +374,7 @@ main > aside:nth-of-type(2) {
   font-size: clamp(10px, 1.6vw, 15px);
   padding: 6px;
 }
-.world-map-window {
+#worldMapModal .world-map-window {
   width: min(1100px, 95vw);
   max-width: none;
 }
