@@ -344,11 +344,18 @@ main > aside:nth-of-type(2) {
 @keyframes cooldownFill {
   to { transform: scaleX(1); }
 }
-    .world-map {
-  position: relative;
+.map-scroll {
   width: 100%;
-  max-width: 900px;
+  max-height: 75vh;
+  overflow: auto;
   margin: 16px auto;
+}
+
+.world-map {
+  position: relative;
+  width: 400%;
+  max-width: 3600px;
+  margin: 0;
 }
 
 .world-map > img {
@@ -489,7 +496,8 @@ main > aside:nth-of-type(2) {
       Wybierz lokację. Strzałki przesuwają wybór, Enter rozpoczyna podróż.
     </p>
     
-<div class="world-map">
+<div class="map-scroll">
+  <div class="world-map">
       <img src="images/mapa-gor-popiolu.png" alt="Mapa Gór Popiołu">
 
       <button class="map-location" data-location="Zaklęty Las"
@@ -512,6 +520,7 @@ main > aside:nth-of-type(2) {
 
       <button class="map-location" data-location="Lochy" disabled
           style="left: 48%; top: 82%;">🔒 Lochy</button>
+  </div>
 </div>
 
 
