@@ -401,7 +401,7 @@ main > aside:nth-of-type(2) {
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="mapOpenBtn">🌍 Pokaż mapę</button>
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
-          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many)</button>
+          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many + 10 HP)</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
 
@@ -592,7 +592,7 @@ Object.entries(itemCounts).forEach(([item, count]) => {
   $("inventory").appendChild(li);
 });
       $("story").textContent = state.story;
-      $("spellBtn").disabled = state.mana < 8;
+      $("spellBtn").disabled = state.mana < 8 || state.hp >= state.maxHp;
       renderEquipment();
       save();
     }
@@ -1485,15 +1485,17 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 });
 
     $("spellBtn").addEventListener("click", () => {
-      if (state.mana < 8) return;
+      if (state.mana < 8 || state.hp >= state.maxHp) return;
+
       state.mana -= 8;
-      state.story = "Kreślisz w powietrzu runę światła. Jej blask rozprasza mgłę i wskazuje ukryty szlak.";
-      if (Math.random() > 0.5) {
-        state.gold += 5;
-        state.story += "\nWśród kamieni znajdujesz 5 sztuk złota.";
-      }
+
+      const oldHp = state.hp;
+      state.hp = Math.min(state.maxHp, state.hp + 10);
+      const healed = state.hp - oldHp;
+
+      state.story = `Rzucasz zaklęcie, zużywasz 8 many i odzyskujesz ${healed} HP.`;
       render();
-    });
+     });
 
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
