@@ -353,8 +353,8 @@ main > aside:nth-of-type(2) {
 
 .world-map {
   position: relative;
-  width: 400%;
-  max-width: 3600px;
+  width: 150%;
+  max-width: 1350px;
   margin: 0;
 }
 
@@ -368,9 +368,14 @@ main > aside:nth-of-type(2) {
 .world-map .map-location {
   position: absolute;
   transform: translate(-50%, -50%);
-  white-space: nowrap;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 18%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: clamp(10px, 1.6vw, 15px);
-  padding: 6px 9px;
+  padding: 6px;
 }
 
 </style>
