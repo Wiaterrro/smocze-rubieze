@@ -585,7 +585,9 @@ main > aside:nth-of-type(2) {
     } catch {
       state = {...initialState};
     }
-    
+    state.inventory = state.inventory.map(item =>
+  item === "Siekiere" ? "Siekiera" : item
+);
     state.name = "JacekJocek Wędrowiec";
     if (!state.currentLocation) {
   state.currentLocation = "Polana";
@@ -1055,7 +1057,7 @@ function loseExperience(amount) {
   "Kowal": [
     { name: "Stary miecz", price: 30 },
     { name: "Amulet ochrony", price: 50 },
-    { name: "Siekiere", price: 35 },
+    { name: "Siekiera", price: 35 },
     { name: "Kilof", price: 30 },
     { name: "Młot Kowala", price: 40 }
 ],
@@ -1080,7 +1082,7 @@ function generateTownStock() {
   townStock = {};
 
   const oneOrZeroStockItems = [
-    "Siekiere",
+    "Siekiera",
     "Kilof",
     "Młot Kowala"
   ];
@@ -1511,7 +1513,7 @@ if (adventure.reward === "spider") {
   return;
 }
     if (adventure.reward === "tree") {
-  const hasAxe = state.inventory.includes("Siekiere");
+  const hasAxe = state.inventory.includes("Siekiera");
 
   if (!hasAxe) {
     state.story =
