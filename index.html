@@ -87,7 +87,20 @@ main > aside:nth-of-type(2) {
     .inventory { padding-left: 20px; margin: 0; }
     .inventory li { margin: 5px 0; }
     .story { min-height: 160px; white-space: pre-line; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+      #townPanel .actions button,
+      #adventureActions button {
+      flex: 1 1 160px;
+      max-width: 220px;
+      text-align: center;
+    }
     button {
       border: 1px solid #786640; border-radius: 8px;
       background: #343b2d; color: var(--text); padding: 10px 14px;
