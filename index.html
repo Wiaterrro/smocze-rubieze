@@ -388,6 +388,16 @@ main > aside:nth-of-type(2) {
   box-shadow: none;
   background: transparent;
 }
+.world-map .map-location small {
+  display: block;
+  font-size: 0.8em;
+  color: #000;
+}
+
+.world-map .map-location:disabled {
+  opacity: 1;
+  cursor: default;
+}
 
 .world-map .map-location:hover {
   border: none;
@@ -1054,18 +1064,16 @@ function updateMapLocations() {
 
     if (requiredLevel === undefined) return;
 
-    const isLocked = state.level < requiredLevel;
-    button.disabled = isLocked;
+    button.disabled = state.level < requiredLevel;
+    button.replaceChildren();
 
-    if (isLocked) {
-      button.title = `Wymagany poziom: ${requiredLevel}`;
-      button.textContent =
-        `🔒 ${location} — poziom ${requiredLevel}`;
-    } else {
-      button.title = "";
-      button.textContent =
-        button.dataset.originalText || button.textContent.replace(/^🔒\s*/, "");
-    }
+    const name = document.createElement("span");
+    name.textContent = button.dataset.originalText;
+    button.appendChild(name);
+
+    const level = document.createElement("small");
+    level.textContent = `od ${requiredLevel} lvl`;
+    button.appendChild(level);
   });
 }
 
