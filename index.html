@@ -474,6 +474,62 @@ main > aside:nth-of-type(2) {
   background: transparent;
   color: var(--text);
 }
+    /* Okno wyposażenia: sloty po lewej, lista przedmiotów po prawej */
+#equipmentModal .equipment-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 12px 20px;
+  width: min(900px, 96vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  align-items: start;
+}
+
+#equipmentModal #equipmentTitle,
+#equipmentModal .equipment-window > p {
+  grid-column: 1 / -1;
+}
+
+#equipmentModal .equipment-grid {
+  grid-column: 1;
+  grid-row: 3;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+#equipmentModal #equipmentChoices {
+  grid-column: 2;
+  grid-row: 3;
+  width: 100%;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* Na wąskim ekranie lista pokaże się pod wyposażeniem */
+@media (max-width: 650px) {
+  #equipmentModal .equipment-window {
+    grid-template-columns: 1fr;
+  }
+
+  #equipmentModal #equipmentTitle,
+  #equipmentModal .equipment-window > p,
+  #equipmentModal .equipment-grid,
+  #equipmentModal #equipmentChoices {
+    grid-column: 1;
+  }
+
+  #equipmentModal .equipment-grid {
+    grid-row: auto;
+  }
+
+  #equipmentModal #equipmentChoices {
+    grid-row: auto;
+    max-height: 35vh;
+  }
+}
+    
 </style>
 </head>
 <body>
