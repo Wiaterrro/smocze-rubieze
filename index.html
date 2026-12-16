@@ -454,11 +454,12 @@ main > aside:nth-of-type(2) {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--text);
+  color: #000;
 }
 
 .spellbook-spell:hover {
   background: transparent;
+  color: var(--text);
 }
 </style>
 </head>
@@ -802,7 +803,8 @@ Object.entries(itemCounts).forEach(([item, count]) => {
   $("inventory").appendChild(li);
 });
       $("story").textContent = state.story;
-      $("spellBtn").disabled = state.mana < 8 || state.hp >= state.maxHp;
+      $("spellBtn").disabled = false;
+      $("combatSpellBtn").disabled = false;
       renderEquipment();
       save();
     }
