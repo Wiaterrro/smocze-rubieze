@@ -490,10 +490,10 @@ main > aside:nth-of-type(2) {
 
     <section>
       <div class="panel" id="adventurePanel">
-        <h2 id="chronicleTitle">
-            📜 Kronika przygody
-            <span id="currentLocationLabel" style="font-size: 0.75em; color: var(--muted);"></span>
-        </h2>
+<h2>
+  <span id="chronicleTitleText">📜 Kronika przygody</span>
+  <span id="currentLocationLabel" style="font-size: 0.75em; color: var(--muted);"></span>
+</h2>
         <div id="townPanel" hidden>
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
     <div id="shopInventory" hidden>
@@ -1194,7 +1194,7 @@ function enterTown() {
   $("exploreBtn").hidden = true;
   $("enterTownBtn").hidden = true;
 
-  $("chronicleTitle").textContent = "🏘️ Spokojna Osada";
+  $("chronicleTitleText").textContent = "🏘️ Spokojna Osada";
   $("story").hidden = true;
   $("adventureActions").hidden = true;
   $("townPanel").hidden = false;
@@ -1208,10 +1208,10 @@ function leaveTown() {
   $("shopInventory").hidden = true;
   $("story").hidden = false;
   $("adventureActions").hidden = false;
-  $("chronicleTitle").textContent = "📜 Kronika przygody";
+  $("chronicleTitleText").textContent = "📜 Kronika przygody";
   $("enterTownBtn").hidden = true;
 
-  state.story = "Powracasz na swój szlak.";
+  state.story = `Wracasz na szlak w lokacji: ${state.currentLocation}.`;
   render();
 }
 
@@ -1413,7 +1413,7 @@ function finishCombat(message) {
   $("shopInventory").hidden = true;
   $("story").hidden = false;
   $("adventureActions").hidden = false;
-  $("chronicleTitle").textContent = "📜 Kronika przygody";
+  $("chronicleTitleText").textContent = "📜 Kronika przygody";
   $("enterTownBtn").hidden = true;
   combatActive = false;
   $("adventurePanel").hidden = false;
@@ -1724,7 +1724,7 @@ $("resetBtn").addEventListener("click", () => {
   $("story").hidden = false;
   $("adventureActions").hidden = false;
   $("enterTownBtn").hidden = true;
-  $("chronicleTitle").textContent = "📜 Kronika przygody";
+  $("chronicleTitleText").textContent = "📜 Kronika przygody";
 
   $("exploreBtn").disabled = false;
   $("restBtn").disabled = false;
