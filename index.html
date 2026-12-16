@@ -515,7 +515,7 @@ main > aside:nth-of-type(2) {
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="mapOpenBtn">🌍 Pokaż mapę</button>
           <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
-          <button id="spellBtn">🔮 Rzuć zaklęcie (8 many + 10 HP)</button>
+          <button id="spellBtn">🔮 Rzuć zaklęcie</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
         <div id="actionCooldown" hidden>
@@ -587,6 +587,27 @@ main > aside:nth-of-type(2) {
 
 
     <button id="travelBtn" type="button">Podróżuj do wybranej lokacji</button>
+  </div>
+</div>
+<div id="spellModal" class="equipment-modal" hidden>
+  <div class="equipment-window" role="dialog" aria-modal="true"
+       aria-labelledby="spellTitle">
+    <button id="spellCloseBtn" class="equipment-close"
+            aria-label="Zamknij księgę czarów">✕</button>
+
+    <h2 id="spellTitle">📖 Księga czarów</h2>
+
+    <img
+      src="images/ksiega-czarow.png"
+      alt="Księga czarów"
+      style="display:block; width:min(100%, 420px); max-height:45vh; object-fit:contain; margin:16px auto;"
+    >
+
+    <div class="equipment-choices">
+      <button id="healSpellBtn" type="button">
+        ✨ Leczenie — 8 many, odzyskujesz 15 HP
+      </button>
+    </div>
   </div>
 </div>
 <div id="equipmentModal" class="equipment-modal" hidden>
@@ -1645,17 +1666,37 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 });
 
     $("spellBtn").addEventListener("click", () => {
-      if (state.mana < 8 || state.hp >= state.maxHp) return;
+  $("healSpellBtn").disabled =
+    state.mana < 8 || state.hp >= state.maxHp;
 
-      state.mana -= 8;
+  $("spellModal").hidden = false;
+});
 
-      const oldHp = state.hp;
-      state.hp = Math.min(state.maxHp, state.hp + 10);
-      const healed = state.hp - oldHp;
+$("spellCloseBtn").addEventListener("click", () => {
+  $("spellModal").hidden = true;
+});
 
-      state.story = `Rzucasz zaklęcie, zużywasz 8 many i odzyskujesz ${healed} HP.`;
-      render();
-     });
+$("spellModal").addEventListener("click", event => {
+  if (event.target === $("spellModal")) {
+    $("spellModal").hidden = true;
+  }
+});
+
+$("healSpellBtn").addEventListener("click", () => {
+  if (state.mana < 8 || state.hp >= state.maxHp) return;
+
+  state.mana -= 8;
+
+  const oldHp = state.hp;
+  state.hp = Math.min(state.maxHp, state.hp + 15);
+  const healed = state.hp - oldHp;
+
+  state.story =
+    `Rzucasz zaklęcie leczenia, zużywasz 8 many i odzyskujesz ${healed} HP.`;
+
+  $("spellModal").hidden = true;
+  render();
+});
 
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
