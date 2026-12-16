@@ -215,11 +215,13 @@ main > aside:nth-of-type(2) {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 25px;
+  font-size: 14px;
 }
 
-.equipment-slot span {
-  font-size: 14px;
+.slot-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
 }
 
 .equipment-slot small {
@@ -652,17 +654,49 @@ main > aside:nth-of-type(2) {
     <p class="muted">Wybierz slot, aby założyć lub zdjąć przedmiot.</p>
 
 <div class="equipment-grid">
-  <button class="equipment-slot" data-slot="necklace">📿<span>Naszyjnik</span><small></small></button>
-  <button class="equipment-slot" data-slot="helmet">⛑️<span>Hełm</span><small></small></button>
-  <button class="equipment-slot" data-slot="gloves">🧤<span>Rękawice</span><small></small></button>
-  <button class="equipment-slot" data-slot="weapon">⚔️<span>Broń</span><small></small></button>
-   <div class="equipment-center">
-     <img src="images/rycerz.png" alt="Rycerz">
-   </div>
-  <button class="equipment-slot" data-slot="shield">🛡️<span>Tarcza</span><small></small></button>
-  <button class="equipment-slot" data-slot="chest">🦺<span>Napierśnik</span><small></small></button>
-  <button class="equipment-slot" data-slot="legs">👖<span>Nogawice</span><small></small></button>
-  <button class="equipment-slot" data-slot="boots">🥾<span>Buty</span><small></small></button>
+  <button class="equipment-slot" data-slot="necklace">
+    <img class="slot-icon" src="images/naszyjnik-pusty-eq.png" alt="">
+    <span>Naszyjnik</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="helmet">
+    <img class="slot-icon" src="images/helm-pusty-eq.png" alt="">
+    <span>Hełm</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="gloves">
+    <img class="slot-icon" src="images/rece-pusty-eq.png" alt="">
+    <span>Rękawice</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="weapon">
+    <img class="slot-icon" src="images/miecz-pusty-eq.png" alt="">
+    <span>Broń</span><small></small>
+  </button>
+
+  <div class="equipment-center">
+    <img src="images/rycerz.png" alt="Rycerz">
+  </div>
+
+  <button class="equipment-slot" data-slot="shield">
+    <img class="slot-icon" src="images/tarcz-pusty-eq.png" alt="">
+    <span>Tarcza</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="chest">
+    <img class="slot-icon" src="images/armor-pusty-eq.png" alt="">
+    <span>Napierśnik</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="legs">
+    <img class="slot-icon" src="images/nogawice-pusty-eq.png" alt="">
+    <span>Nogawice</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="boots">
+    <img class="slot-icon" src="images/buty-pusty-eq.png" alt="">
+    <span>Buty</span><small></small>
+  </button>
 </div>
 
     <div id="equipmentChoices" class="equipment-choices" hidden></div>
