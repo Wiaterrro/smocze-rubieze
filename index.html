@@ -1377,6 +1377,16 @@ $("enterTownBtn").addEventListener("click", enterTown);
 $("leaveTownBtn").addEventListener("click", leaveTown);
     
 function openShop(shopName) {
+  const shopMessages = {
+    "Kowal": "Kowal pokazuje Ci broń i wyposażenie, które ma na sprzedaż.",
+    "Kupiec": "Kupiec pokazuje Ci i zioła ze swojego kramu.",
+    "Karczmarz": "Karczmarz pokazuje Ci zwoje z dostępnymi zadaniami.",
+    "Alchemik": "Alchemik pokazuje Ci swoje zaklęte zwoje i mikstury."
+  };
+
+  $("townMessage").textContent =
+    shopMessages[shopName] || "NPC pokazuje Ci swoje towary.";
+
   $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
@@ -1438,8 +1448,6 @@ $("merchantBtn").addEventListener("click", () => {
 
 $("tavernBtn").addEventListener("click", () => {
   openShop("Karczmarz");
-  $("townMessage").textContent =
-    "Karczmarz pokazuje Ci zwoje z dostępnymi zadaniami.";
 });
 
 $("alchemistBtn").addEventListener("click", () => {
