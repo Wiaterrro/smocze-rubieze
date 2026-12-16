@@ -461,6 +461,11 @@ main > aside:nth-of-type(2) {
   background: transparent;
   color: var(--text);
 }
+    .equipment-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
 </style>
 </head>
 <body>
@@ -652,17 +657,49 @@ main > aside:nth-of-type(2) {
     <p class="muted">Wybierz slot, aby założyć lub zdjąć przedmiot.</p>
 
 <div class="equipment-grid">
-  <button class="equipment-slot" data-slot="necklace">📿<span>Naszyjnik</span><small></small></button>
-  <button class="equipment-slot" data-slot="helmet">⛑️<span>Hełm</span><small></small></button>
-  <button class="equipment-slot" data-slot="gloves">🧤<span>Rękawice</span><small></small></button>
-  <button class="equipment-slot" data-slot="weapon">⚔️<span>Broń</span><small></small></button>
-   <div class="equipment-center">
-     <img src="images/rycerz.png" alt="Rycerz">
-   </div>
-  <button class="equipment-slot" data-slot="shield">🛡️<span>Tarcza</span><small></small></button>
-  <button class="equipment-slot" data-slot="chest">🦺<span>Napierśnik</span><small></small></button>
-  <button class="equipment-slot" data-slot="legs">👖<span>Nogawice</span><small></small></button>
-  <button class="equipment-slot" data-slot="boots">🥾<span>Buty</span><small></small></button>
+  <button class="equipment-slot" data-slot="necklace">
+    <img class="equipment-icon" src="images/naszyjnik-pusty-eq.png" alt="">
+    <span>Naszyjnik</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="helmet">
+    <img class="equipment-icon" src="images/helm-pusty-eq.png" alt="">
+    <span>Hełm</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="gloves">
+    <img class="equipment-icon" src="images/rece-pusty-eq.png" alt="">
+    <span>Rękawice</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="weapon">
+    <img class="equipment-icon" src="images/miecz-pusty-eq.png" alt="">
+    <span>Broń</span><small></small>
+  </button>
+
+  <div class="equipment-center">
+    <img src="images/rycerz.png" alt="Rycerz">
+  </div>
+
+  <button class="equipment-slot" data-slot="shield">
+    <img class="equipment-icon" src="images/tarcz-pusty-eq.png" alt="">
+    <span>Tarcza</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="chest">
+    <img class="equipment-icon" src="images/armor-pusty-eq.png" alt="">
+    <span>Napierśnik</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="legs">
+    <img class="equipment-icon" src="images/nogawice-pusty-eq.png" alt="">
+    <span>Nogawice</span><small></small>
+  </button>
+
+  <button class="equipment-slot" data-slot="boots">
+    <img class="equipment-icon" src="images/buty-pusty-eq.png" alt="">
+    <span>Buty</span><small></small>
+  </button>
 </div>
 
     <div id="equipmentChoices" class="equipment-choices" hidden></div>
@@ -808,23 +845,51 @@ Object.entries(itemCounts).forEach(([item, count]) => {
       renderEquipment();
       save();
     }
+const equipmentEmptyIcons = {
+  helmet: "images/helm-pusty-eq.png",
+  necklace: "images/naszyjnik-pusty-eq.png",
+  gloves: "images/rece-pusty-eq.png",
+  chest: "images/armor-pusty-eq.png",
+  legs: "images/nogawice-pusty-eq.png",
+  boots: "images/buty-pusty-eq.png",
+  shield: "images/tarcz-pusty-eq.png",
+  weapon: "images/miecz-pusty-eq.png"
+};
+
+const equipmentItemIcons = {
+  "Stary miecz": "images/stary-miecz-1.png",
+  "Miecz Dwuręczny [Atak+2]": "images/dwureczny-miecz-1.png"
+};
+    
+const equipmentEmptyIcons = { ... };
+const equipmentItemIcons = { ... };
 function renderEquipment() {
   document.querySelectorAll(".equipment-slot").forEach(button => {
-    const item = state.equipment[button.dataset.slot];
+    const slot = button.dataset.slot;
+    const item = state.equipment[slot];
+    const icon = button.querySelector(".equipment-icon");
     const itemLabel = button.querySelector("small");
-itemLabel.replaceChildren();
 
-if (item === "Amulet ochrony") {
-  const image = document.createElement("img");
-  image.src = "images/amulet-ochrony.png";
-  image.alt = "Amulet ochrony";
-  itemLabel.appendChild(image);
-} else {
-  itemLabel.textContent = item || "Pusty";
-}
+    icon.src = item
+      ? equipmentItemIcons[item] || equipmentEmptyIcons[slot]
+      : equipmentEmptyIcons[slot];
+
+    icon.alt = item || `Pusty slot: ${equipmentSlots[slot].label}`;
+
+    itemLabel.replaceChildren();
+
+    if (item === "Amulet ochrony") {
+      const image = document.createElement("img");
+      image.src = "images/amulet-ochrony.png";
+      image.alt = "Amulet ochrony";
+      itemLabel.appendChild(image);
+    } else {
+      itemLabel.textContent = item || "Pusty";
+    }
+
     button.title = item
-      ? `${equipmentSlots[button.dataset.slot].label}: ${item}`
-      : `Pusty slot: ${equipmentSlots[button.dataset.slot].label}`;
+      ? `${equipmentSlots[slot].label}: ${item}`
+      : `Pusty slot: ${equipmentSlots[slot].label}`;
   });
 }
 
