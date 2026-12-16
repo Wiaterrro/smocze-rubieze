@@ -1024,6 +1024,41 @@ function showEquipmentChoices(slot) {
 }
 
 let selectedMapLocation = "Polana";
+    
+    const locationMinLevel = {
+  "Polana": 0,
+  "Puszcza": 5,
+  "Krań": 10,
+  "Rzeka Dusz": 15,
+  "Bagna": 18,
+  "Zaklęty Las": 20
+};
+
+function updateMapLocations() {
+  document.querySelectorAll(".map-location").forEach(button => {
+    const location = button.dataset.location;
+    const requiredLevel = locationMinLevel[location];
+
+    if (requiredLevel === undefined) return;
+
+    const isLocked = state.level < requiredLevel;
+    button.disabled = isLocked;
+
+    if (isLocked) {
+      button.title = `Wymagany poziom: ${requiredLevel}`;
+      button.textContent =
+        `🔒 ${location} — poziom ${requiredLevel}`;
+    } else {
+      button.title = "";
+      button.textContent =
+        button.dataset.originalText || button.textContent.replace(/^🔒\s*/, "");
+    }
+  });
+}
+
+document.querySelectorAll(".map-location").forEach(button => {
+  button.dataset.originalText = button.textContent;
+});
 
 const mapRoutes = {
   "Krań": {
@@ -1070,6 +1105,7 @@ function selectMapLocation(location) {
 }
 
 function openWorldMap() {
+  updateMapLocations();
   $("worldMapModal").hidden = false;
   $("currentLocationText").textContent = state.currentLocation;
   selectMapLocation(state.currentLocation);
@@ -1095,7 +1131,13 @@ document.querySelectorAll(".map-location").forEach(button => {
 });
 
 $("travelBtn").addEventListener("click", () => {
-  if (selectedMapLocation === "Lochy") return;
+  const requiredLevel = locationMinLevel[selectedMapLocation] ?? 0;
+
+  if (state.level < requiredLevel) {
+    $("mapMessage").textContent =
+      `Ta lokacja jest dostępna od poziomu ${requiredLevel}. Twój poziom: ${state.level}.`;
+    return;
+  }
 
   state.currentLocation = selectedMapLocation;
   state.story = `Docierasz do lokacji: ${state.currentLocation}.`;
@@ -1198,11 +1240,6 @@ function addExperience(amount) {
     reward: "Smocza łuska"
   },
   {
-    chance: 6,
-    text: "Na rozstaju dróg napotykasz goblińskiego zwiadowcę!",
-    reward: "goblin"
-  },
-  {
   chance: 5,
   text: "Na szlaku trafiasz na stare drzewo.",
   reward: "tree"
@@ -1227,11 +1264,6 @@ function addExperience(amount) {
     text: "W jaskini próbujesz zebrać kawałek rudy żelaza.",
     reward: "Ruda żelaza"
   },
-  {
-    chance: 8,
-    text: "Na leśnej ścieżce zastępuje Ci drogę wielki pająk!",
-    reward: "spider"
-  }
 ];
 
 const itemSuccessChances = {
@@ -1490,8 +1522,18 @@ let goblinMaxHp = 18;
 let enemyName = "Goblin";
 let enemyXpReward = 25;
 let enemyIsSpider = false;
+let enemyPoisonDamage = 0;
+let enemyPoisonTurns = 0;
 let isDefending = false;
 let escapeUsed = false;
+
+const monsterStats = {
+  "Goblin": { hp: 18, xp: 25 },
+  "Pająk": { hp: 10, xp: 10 },
+  "Wilk": { hp: 16, xp: 18 },
+  "Pszczoła": { hp: 8, xp: 12 },
+  "Ghoul": { hp: 30, xp: 40 }
+};
 
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
@@ -1531,15 +1573,16 @@ function rollK6() {
   return weapon.includes("[Atak+2]") ? 2 : 0;
 }
 
-function startCombat(name = "Goblin", hp = 18) {
+function startCombat(name = "Goblin", hp = null) {
+  const stats = monsterStats[name] || { hp: 18, xp: 25 };
+
   enemyName = name;
-  goblinMaxHp = hp;
+  goblinMaxHp = hp ?? stats.hp;
   goblinHp = goblinMaxHp;
   enemyIsSpider = name === "Pająk";
-  enemyXpReward = enemyIsSpider ? 10 : 25;
-
-  const enemyNameInSentence = enemyName === "Goblin" ? "goblinem" : "pająkiem";
-  $("enemyTitle").textContent = `⚔️ Walka z ${enemyNameInSentence}`;
+  enemyXpReward = stats.xp;
+  enemyPoisonDamage = 0;
+  enemyPoisonTurns = 0;
 
   isDefending = false;
   combatActive = true;
@@ -1554,8 +1597,9 @@ function startCombat(name = "Goblin", hp = 18) {
   $("escapeBtn").disabled = false;
   $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
-  $("combatLog").textContent =
-    `${enemyName === "Goblin" ? "Goblin" : "Pająk"} zastępuje Ci drogę! Wybierz atak albo obronę.`;
+  $("enemyTitle").textContent = `⚔️ Walka z: ${name}`;
+  $("combatLog").textContent = `${name} atakuje! Wybierz atak albo obronę.`;
+
   updateCombatDisplay();
 }
 
@@ -1594,36 +1638,69 @@ function finishCombat(message) {
   render();
 }
 
-function goblinTurn(playerMessage) {
-  const roll = enemyIsSpider
-  ? Math.floor(Math.random() * 3) + 1
-  : rollK6();
-  let damage = roll;
-  let goblinMessage =
-  `${enemyName} rzuca K${enemyIsSpider ? 3 : 6}: ${roll}.`;
+function goblinTurn(playerMessage = "") {
+  let extraMessage = "";
 
-  if (isDefending) {
-    damage = Math.max(0, roll - 3);
-    goblinMessage += " Twoja obrona zmniejsza obrażenia o 3.";
+  // Zatrucie zadaje 1 HP na turę, maksymalnie przez 5 tur.
+  if (enemyPoisonTurns > 0 && state.hp > 0) {
+    state.hp = Math.max(0, state.hp - 1);
+    enemyPoisonTurns--;
+    enemyPoisonDamage++;
+
+    extraMessage += "\nTrucizna zadaje Ci 1 obrażenie.";
+
+    if (enemyPoisonTurns === 0) {
+      extraMessage += " Efekt zatrucia ustępuje.";
+    }
   }
-
-  state.hp = Math.max(0, state.hp - damage);
-
-  if (damage > 0) {
-    goblinMessage += ` ${enemyName} zadaje Ci ${damage} obrażeń.`;
-  } else {
-    goblinMessage += " Dzięki obronie nie tracisz HP.";
-  }
-
-  isDefending = false;
-  $("diceLog").textContent = `${playerMessage}\n${goblinMessage}`;
 
   if (state.hp <= 0) {
     const penalty = 100 + 5 * state.level;
     loseExperience(penalty);
     state.hp = 10;
+    finishCombat(
+      `Przegrywasz walkę. Wracasz do osady z 10 HP i tracisz ${penalty} XP.`
+    );
+    return;
+  }
 
-    updateCombatDisplay();
+  const damageByMonster = {
+    "Goblin": 6,
+    "Pająk": 3,
+    "Wilk": 5,
+    "Pszczoła": 2,
+    "Ghoul": 7
+  };
+
+  const damage = damageByMonster[enemyName] || 4;
+  let finalDamage = damage;
+  let enemyMessage = `${enemyName} zadaje Ci ${damage} obrażeń.`;
+
+  // Pszczoła zatruwa, jeśli postać nie jest już zatruta.
+  if (enemyName === "Pszczoła" && enemyPoisonTurns === 0) {
+    enemyPoisonTurns = 5;
+    enemyPoisonDamage = 0;
+    enemyMessage += " Zatruwa Cię — trucizna może zadać do 5 obrażeń.";
+  }
+
+  if (isDefending) {
+    finalDamage = Math.max(0, damage - 3);
+    enemyMessage =
+      finalDamage > 0
+        ? `${enemyName} atakuje, ale Twoja obrona zmniejsza obrażenia do ${finalDamage}.`
+        : `Bronisz się i nie tracisz HP od ataku ${enemyName}.`;
+  }
+
+  state.hp = Math.max(0, state.hp - finalDamage);
+  isDefending = false;
+
+  $("diceLog").textContent =
+    `${playerMessage}${playerMessage ? "\n" : ""}${enemyMessage}${extraMessage}`;
+
+  if (state.hp <= 0) {
+    const penalty = 100 + 5 * state.level;
+    loseExperience(penalty);
+    state.hp = 10;
     finishCombat(
       `Przegrywasz walkę. Wracasz do osady z 10 HP i tracisz ${penalty} XP.`
     );
@@ -1732,6 +1809,22 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 
   goblinTurn();
 };
+    const locationMonsters = {
+  "Polana": ["Pająk", "Wilk", "Pszczoła"],
+  "Krań": ["Goblin"],
+  "Bagna": ["Ghoul"]
+};
+
+const availableMonsters = locationMonsters[state.currentLocation] || [];
+
+// Potwór może pojawić się podczas wyprawy w lokacji, do której pasuje.
+if (availableMonsters.length > 0 && Math.random() < 0.35) {
+  const monster =
+    availableMonsters[Math.floor(Math.random() * availableMonsters.length)];
+
+  startCombat(monster, monsterStats[monster].hp);
+  return;
+}
   if (Math.random() < 0.10) {
   state.story = "Po drodze dostrzegasz spokojną osadę.";
   render();
