@@ -179,8 +179,8 @@ main > aside:nth-of-type(2) {
 }
 
 .map-location.selected {
-  outline: 3px solid var(--gold);
-  background: #49533c;
+  outline: none;
+  background: transparent;
 }
 
 .map-location:disabled {
@@ -381,7 +381,18 @@ main > aside:nth-of-type(2) {
   text-align: center;
   font-size: clamp(10px, 1.6vw, 15px);
   padding: 6px;
+
+  border: none;
+  box-shadow: none;
+  background: transparent;
 }
+
+.world-map .map-location:hover {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+    
 #worldMapModal .world-map-window {
   display: grid;
   grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.5fr);
@@ -1931,9 +1942,9 @@ function openSpellbook() {
   $("healSpellBtn").disabled = state.mana < 8;
 
   $("healSpellBtn").title =
-    state.hp >= state.maxHp
-      ? "Masz pełne HP nie możesz użyć czaru!"
-      : "Zużywasz 8 many, leczysz się za 15 HP";
+    state.mana < 8
+      ? "Potrzebujesz co najmniej 8 many."
+      : "Zużywasz 8 many i leczysz się za 15 HP.";
 
   $("spellModal").hidden = false;
 }
@@ -1952,7 +1963,15 @@ $("spellModal").addEventListener("click", event => {
 });
 
 $("healSpellBtn").addEventListener("click", () => {
-  if (state.mana < 8 || state.hp >= state.maxHp) return;
+  if (state.hp >= state.maxHp) {
+    alert("Masz pełne HP — nie możesz użyć czaru leczenia.");
+    return;
+  }
+
+  if (state.mana < 8) {
+    alert("Nie masz wystarczająco many, aby użyć tego czaru.");
+    return;
+  }
 
   state.mana -= 8;
 
