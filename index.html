@@ -1639,18 +1639,18 @@ function finishCombat(message) {
 }
 
 function goblinTurn(playerMessage = "") {
-  let extraMessage = "";
+  let poisonMessage = "";
 
-  // Zatrucie zadaje 1 HP na turę, maksymalnie przez 5 tur.
-  if (enemyPoisonTurns > 0 && state.hp > 0) {
-    state.hp = Math.max(0, state.hp - 1);
+  // Trucizna z poprzedniego ataku zadaje 2 HP na turę.
+  // Licznik zmniejszamy przed kolejnym atakiem potwora.
+  if (enemyPoisonTurns > 0) {
+    state.hp = Math.max(0, state.hp - 2);
     enemyPoisonTurns--;
-    enemyPoisonDamage++;
 
-    extraMessage += "\nTrucizna zadaje Ci 1 obrażenie.";
+    poisonMessage = "\nTrucizna zadaje Ci 2 obrażenia.";
 
     if (enemyPoisonTurns === 0) {
-      extraMessage += " Efekt zatrucia ustępuje.";
+      poisonMessage += " Zatrucie ustępuje.";
     }
   }
 
@@ -1664,38 +1664,41 @@ function goblinTurn(playerMessage = "") {
     return;
   }
 
-  const damageByMonster = {
-    "Goblin": 6,
-    "Pająk": 3,
-    "Wilk": 5,
-    "Pszczoła": 2,
-    "Ghoul": 7
-  };
+  // Pszczoła rzuca K3. Pozostałe potwory rzucają K6.
+  const dieSize = enemyName === "Pszczoła" ? 3 : 6;
+  const roll = enemyName === "Pszczoła"
+    ? Math.floor(Math.random() * 3) + 1
+    : rollK6();
 
-  const damage = damageByMonster[enemyName] || 4;
-  let finalDamage = damage;
-  let enemyMessage = `${enemyName} zadaje Ci ${damage} obrażeń.`;
-
-  // Pszczoła zatruwa, jeśli postać nie jest już zatruta.
-  if (enemyName === "Pszczoła" && enemyPoisonTurns === 0) {
-    enemyPoisonTurns = 5;
-    enemyPoisonDamage = 0;
-    enemyMessage += " Zatruwa Cię — trucizna może zadać do 5 obrażeń.";
-  }
+  let damage = roll;
+  let enemyMessage =
+    `${enemyName} rzuca K${dieSize}: ${roll}. Zadaje Ci ${damage} obrażeń.`;
 
   if (isDefending) {
-    finalDamage = Math.max(0, damage - 3);
+    damage = Math.max(0, roll - 3);
     enemyMessage =
-      finalDamage > 0
-        ? `${enemyName} atakuje, ale Twoja obrona zmniejsza obrażenia do ${finalDamage}.`
-        : `Bronisz się i nie tracisz HP od ataku ${enemyName}.`;
+      `${enemyName} rzuca K${dieSize}: ${roll}. ` +
+      (damage > 0
+        ? `Twoja obrona zmniejsza obrażenia do ${damage}.`
+        : "Dzięki obronie nie tracisz HP.");
   }
 
-  state.hp = Math.max(0, state.hp - finalDamage);
+  state.hp = Math.max(0, state.hp - damage);
   isDefending = false;
 
+  // Pszczoła zatruwa tylko wtedy, gdy wyrzuci 3.
+  // Zatrucie zacznie zadawać obrażenia od następnej tury.
+  if (
+    enemyName === "Pszczoła" &&
+    roll === 3 &&
+    enemyPoisonTurns === 0
+  ) {
+    enemyPoisonTurns = 2;
+    enemyMessage += "\nPszczoła zatruwa Cię na 2 tury. Trucizna zada po 2 HP na turę.";
+  }
+
   $("diceLog").textContent =
-    `${playerMessage}${playerMessage ? "\n" : ""}${enemyMessage}${extraMessage}`;
+    `${playerMessage}${playerMessage ? "\n" : ""}${enemyMessage}${poisonMessage}`;
 
   if (state.hp <= 0) {
     const penalty = 100 + 5 * state.level;
