@@ -1700,8 +1700,12 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 });
 
 function openSpellbook() {
-  $("healSpellBtn").disabled =
-    state.mana < 8 || state.hp >= state.maxHp;
+  $("healSpellBtn").disabled = state.mana < 8;
+
+  $("healSpellBtn").title =
+    state.hp >= state.maxHp
+      ? "Masz pełne HP nie możesz użyć czaru!"
+      : "Zużywasz 8 many, leczysz się za 15 HP";
 
   $("spellModal").hidden = false;
 }
