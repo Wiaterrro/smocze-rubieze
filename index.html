@@ -393,6 +393,12 @@ main > aside:nth-of-type(2) {
   max-height: 78vh;
   overflow: auto;
   margin: 0;
+  padding: 44px 48px 0 0;
+  box-sizing: border-box;
+}
+
+#worldMapModal .equipment-close {
+  z-index: 2;
 }
 
 #worldMapModal .world-map {
@@ -484,7 +490,10 @@ main > aside:nth-of-type(2) {
 
     <section>
       <div class="panel" id="adventurePanel">
-        <h2 id="chronicleTitle">📜 Kronika przygody</h2>
+        <h2 id="chronicleTitle">
+            📜 Kronika przygody
+            <span id="currentLocationLabel" style="font-size: 0.75em; color: var(--muted);"></span>
+        </h2>
         <div id="townPanel" hidden>
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
     <div id="shopInventory" hidden>
@@ -694,6 +703,7 @@ function startExploreCooldown() {
 let pendingAttackRoll = null;
 
     function render() {
+      $("currentLocationLabel").textContent = `— ${state.currentLocation}`;
       $("charName").textContent = state.name;
       $("level").textContent = state.level;
       $("hpText").textContent = `${state.hp} / ${state.maxHp}`;
