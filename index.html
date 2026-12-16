@@ -454,12 +454,11 @@ main > aside:nth-of-type(2) {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: #000;
+  color: var(--text);
 }
 
 .spellbook-spell:hover {
   background: transparent;
-  color: var(--text);
 }
 </style>
 </head>
@@ -543,8 +542,7 @@ main > aside:nth-of-type(2) {
         <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="mapOpenBtn">🌍 Pokaż mapę</button>
-          <button id="fieldPotionBtn"
-            title="Mikstura leczenia (+35 HP)">🧪 Wypij miksturę</button>
+          <button id="fieldPotionBtn">🧪 Wypij miksturę</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
@@ -568,7 +566,6 @@ main > aside:nth-of-type(2) {
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     <button id="defendBtn">🛡️ Broń się</button>
     <button id="escapeBtn">🏃 Spróbuj uciec</button>
-    <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
     <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
   </div>
 </div>
@@ -803,8 +800,7 @@ Object.entries(itemCounts).forEach(([item, count]) => {
   $("inventory").appendChild(li);
 });
       $("story").textContent = state.story;
-      $("spellBtn").disabled = false;
-      $("combatSpellBtn").disabled = false;
+      $("spellBtn").disabled = state.mana < 8 || state.hp >= state.maxHp;
       renderEquipment();
       save();
     }
@@ -1340,7 +1336,7 @@ $("alchemistBtn").addEventListener("click", () => {
   state.inventory.splice(potionIndex, 1);
 
   const oldHp = state.hp;
-  state.hp = Math.min(state.maxHp, state.hp + 35);
+  state.hp = Math.min(state.maxHp, state.hp + 20);
   const healed = state.hp - oldHp;
 
   state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
@@ -1435,8 +1431,8 @@ function updateCombatDisplay() {
   item => item === "Mikstura leczenia"
 ).length;
 
-$("potionBtn").textContent = "🧪 Mikstura leczenia";
-$("potionBtn").title = "Mikstura leczenia (+35 HP)";
+$("potionBtn").textContent =
+  `🧪 Mikstura leczenia x${potionCount} (+20 HP)`;
 
 $("potionBtn").disabled =
   potionCount === 0 || state.hp >= state.maxHp;
@@ -1591,7 +1587,7 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   if (potionIndex === -1) return;
 
   state.inventory.splice(potionIndex, 1);
-  state.hp = Math.min(state.maxHp, state.hp + 35);
+  state.hp = Math.min(state.maxHp, state.hp + 20);
 
   render();
   updateCombatDisplay();
@@ -1699,15 +1695,7 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
   render();
 });
 
-function openSpellbook() {
-  $("healSpellBtn").disabled =
-    state.mana < 8 || state.hp >= state.maxHp;
-
-  $("spellModal").hidden = false;
-}
-
-$("spellBtn").addEventListener("click", openSpellbook);
-$("combatSpellBtn").addEventListener("click", openSpellbook);
+    $("spellBtn").addEventListener("click", () => {
   $("healSpellBtn").disabled =
     state.mana < 8 || state.hp >= state.maxHp;
 
