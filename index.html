@@ -842,23 +842,47 @@ Object.entries(itemCounts).forEach(([item, count]) => {
       renderEquipment();
       save();
     }
+    
+const emptySlotImages = {
+  necklace: "images/naszyjnik-pusty-eq.png",
+  helmet: "images/helm-pusty-eq.png",
+  gloves: "images/rece-pusty-eq.png",
+  chest: "images/armor-pusty-eq.png",
+  legs: "images/nogawice-pusty-eq.png",
+  boots: "images/buty-pusty-eq.png",
+  shield: "images/tarcz-pusty-eq.png",
+  weapon: "images/miecz-pusty-eq.png"
+};
+
+const equippedItemImages = {
+  "Stary miecz": "images/stary-miecz-1.png",
+  "Miecz Dwuręczny [Atak+2]": "images/dwureczny-miecz-2.png"
+  "Amulet ochrony": "images/amulet-ochrony.png"
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+      "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
+};
+
 function renderEquipment() {
   document.querySelectorAll(".equipment-slot").forEach(button => {
-    const item = state.equipment[button.dataset.slot];
+    const slot = button.dataset.slot;
+    const item = state.equipment[slot];
+    const icon = button.querySelector(".slot-icon");
     const itemLabel = button.querySelector("small");
-itemLabel.replaceChildren();
 
-if (item === "Amulet ochrony") {
-  const image = document.createElement("img");
-  image.src = "images/amulet-ochrony.png";
-  image.alt = "Amulet ochrony";
-  itemLabel.appendChild(image);
-} else {
-  itemLabel.textContent = item || "Pusty";
-}
+    icon.src = item
+      ? (equippedItemImages[item] || emptySlotImages[slot])
+      : emptySlotImages[slot];
+
+    icon.alt = item || `Pusty slot: ${equipmentSlots[slot].label}`;
+    itemLabel.textContent = item || "";
+
     button.title = item
-      ? `${equipmentSlots[button.dataset.slot].label}: ${item}`
-      : `Pusty slot: ${equipmentSlots[button.dataset.slot].label}`;
+      ? `${equipmentSlots[slot].label}: ${item}`
+      : `Pusty slot: ${equipmentSlots[slot].label}`;
   });
 }
 
