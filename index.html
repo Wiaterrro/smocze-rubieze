@@ -552,6 +552,39 @@ main > aside:nth-of-type(2) {
     max-height: 35vh;
   }
 }
+   .purchase-modal[hidden] {
+  display: none;
+}
+
+.purchase-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 75%);
+}
+
+.purchase-window {
+  width: min(420px, 100%);
+  padding: 24px;
+  border: 1px solid #786640;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 15px 55px #000;
+  text-align: center;
+}
+
+.purchase-window p {
+  margin-bottom: 20px;
+}
+
+.purchase-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
     
 </style>
 </head>
@@ -791,6 +824,17 @@ main > aside:nth-of-type(2) {
 
     <div id="equipmentChoices" class="equipment-choices" hidden></div>
   </div>
+</div>
+<div id="purchaseModal" class="purchase-modal" hidden>
+    <div class="purchase-window" role="dialog" aria-modal="true"
+         aria-labelledby="purchaseTitle">
+      <h2 id="purchaseTitle">Potwierdź zakup</h2>
+      <p id="purchaseMessage"></p>
+      <div class="purchase-buttons">
+        <button id="purchaseConfirmBtn" type="button">Kupuję</button>
+        <button id="purchaseCancelBtn" type="button">Anuluj</button>
+      </div>
+    </div>
 </div>
   
   <script>
@@ -1428,6 +1472,46 @@ function leaveTown() {
 
 $("enterTownBtn").addEventListener("click", enterTown);
 $("leaveTownBtn").addEventListener("click", leaveTown);
+    function closePurchaseModal() {
+  $("purchaseModal").hidden = true;
+}
+
+function confirmPurchase(item, shopName) {
+  $("purchaseMessage").textContent =
+    `Czy na pewno chcesz kupić: ${item.name} za ${item.price} złota?`;
+
+  $("purchaseModal").hidden = false;
+
+  $("purchaseConfirmBtn").onclick = () => {
+    if (state.gold < item.price) {
+      closePurchaseModal();
+      alert("Masz za mało złota na ten przedmiot.");
+      return;
+    }
+
+    state.gold -= item.price;
+    state.inventory.push(item.name);
+    item.quantity--;
+
+    if (item.quantity <= 0) {
+      townStock[shopName] = townStock[shopName].filter(
+        stockItem => stockItem !== item
+      );
+    }
+
+    closePurchaseModal();
+    render();
+    openShop(shopName);
+  };
+
+  $("purchaseCancelBtn").onclick = closePurchaseModal;
+}
+
+$("purchaseModal").addEventListener("click", event => {
+  if (event.target === $("purchaseModal")) {
+    closePurchaseModal();
+  }
+});
     
 function openShop(shopName) {
   const shopMessages = {
@@ -1460,31 +1544,9 @@ function openShop(shopName) {
     button.textContent =
       `${item.name} x${item.quantity} — ${item.price} złota`;
 
-    button.addEventListener("click", () => {
-      const answer = confirm(
-        `Czy na pewno chcesz kupić: ${item.name} za ${item.price} złota?`
-      );
-
-      if (!answer) return;
-
-      if (state.gold < item.price) {
-        alert("Masz za mało złota na ten przedmiot.");
-        return;
-      }
-
-      state.gold -= item.price;
-      state.inventory.push(item.name);
-      item.quantity--;
-
-      if (item.quantity <= 0) {
-        townStock[shopName] = townStock[shopName].filter(
-          stockItem => stockItem !== item
-        );
-      }
-
-      render();
-      openShop(shopName);
-    });
+   button.addEventListener("click", () => {
+  confirmPurchase(item, shopName);
+});
 
     li.appendChild(button);
     $("shopItems").appendChild(li);
