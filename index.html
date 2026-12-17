@@ -1253,9 +1253,69 @@ document.querySelectorAll(".map-location").forEach(button => {
     }
   });
 });
-
+    
+const travelPrices = {
+  "Polana": {
+    "Bagna": 5,
+    "Krań": 5,
+    "Zaklęty Las": 10,
+    "Rzeka Dusz": 20,
+    "Lochy": 30,
+    "Puszcza": 20
+  },
+  "Bagna": {
+    "Polana": 5,
+    "Krań": 5,
+    "Zaklęty Las": 12,
+    "Rzeka Dusz": 22,
+    "Lochy": 25,
+    "Puszcza": 35
+  },
+  "Krań": {
+    "Polana": 5,
+    "Bagna": 5,
+    "Zaklęty Las": 5,
+    "Rzeka Dusz": 15,
+    "Lochy": 20,
+    "Puszcza": 25
+  },
+  "Zaklęty Las": {
+    "Polana": 10,
+    "Krań": 5,
+    "Bagna": 10,
+    "Lochy": 20,
+    "Rzeka Dusz": 12,
+    "Puszcza": 30
+  },
+  "Rzeka Dusz": {
+    "Polana": 20,
+    "Bagna": 23,
+    "Krań": 15,
+    "Zaklęty Las": 12,
+    "Puszcza": 20,
+    "Lochy": 25
+  },
+  "Puszcza": {
+    "Polana": 20,
+    "Bagna": 35,
+    "Krań": 25,
+    "Zaklęty Las": 30,
+    "Rzeka Dusz": 20,
+    "Lochy": 40
+  },
+  "Lochy": {
+    "Polana": 30,
+    "Bagna": 25,
+    "Krań": 20,
+    "Zaklęty Las": 20,
+    "Rzeka Dusz": 25,
+    "Puszcza": 40
+  }
+};
+    
 $("travelBtn").addEventListener("click", () => {
-  const requiredLevel = locationMinLevel[selectedMapLocation] ?? 0;
+  const destination = selectedMapLocation;
+  const requiredLevel = locationMinLevel[destination] ?? 0;
 
   if (state.level < requiredLevel) {
     $("mapMessage").textContent =
@@ -1263,8 +1323,30 @@ $("travelBtn").addEventListener("click", () => {
     return;
   }
 
-  state.currentLocation = selectedMapLocation;
-  state.story = `Docierasz do lokacji: ${state.currentLocation}.`;
+  if (destination === state.currentLocation) {
+    $("mapMessage").textContent = "Jesteś już w tej lokacji.";
+    return;
+  }
+
+  const price = travelPrices[state.currentLocation]?.[destination];
+
+  if (price === undefined) {
+    $("mapMessage").textContent =
+      "Cena podróży na tej trasie nie została jeszcze ustalona.";
+    return;
+  }
+
+  if (state.gold < price) {
+    $("mapMessage").textContent =
+      `Podróż kosztuje ${price} złota, a masz tylko ${state.gold}.`;
+    return;
+  }
+
+  state.gold -= price;
+  state.currentLocation = destination;
+  state.story =
+    `Płacisz ${price} złota i docierasz do lokacji: ${destination}.`;
+
   $("currentLocationText").textContent = state.currentLocation;
   closeWorldMap();
   render();
