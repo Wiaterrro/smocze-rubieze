@@ -76,6 +76,13 @@ main > aside:nth-of-type(2) {
   object-fit: cover;
   display: block;
 }
+.enemy-image {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 12px auto;
+  object-fit: contain;
+}
     .muted { color: var(--muted); }
     .stat { margin: 12px 0; }
     .stat-label { display: flex; justify-content: space-between; margin-bottom: 5px; }
@@ -679,9 +686,10 @@ main > aside:nth-of-type(2) {
 
       </div>
       <div class="panel" id="combatPanel" hidden>
-  <h2 id="enemyTitle">⚔️ Walka</h2>
-  <p>Goblin: <strong id="goblinHpText">18 / 18 HP</strong></p>
-  <div class="bar">
+<h2 id="enemyTitle">⚔️ Walka</h2>
+<img id="enemyImage" class="enemy-image" src="images/MOB-goblin.png" alt="Goblin">
+<p><span id="enemyNameLabel">Goblin</span>: <strong id="goblinHpText">18 / 18 HP</strong></p>
+<div class="bar">
     <div id="goblinHpBar" class="fill hp" style="width: 100%"></div>
   </div>
 
@@ -1681,6 +1689,16 @@ function startCombat(name = "Goblin", hp = null) {
   $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
   $("enemyTitle").textContent = `⚔️ Walka z: ${name}`;
+  $("enemyNameLabel").textContent = name;
+
+if (name === "Goblin" || name === "Pająk") {
+  $("enemyImage").hidden = false;
+  $("enemyImage").src =
+    name === "Pająk" ? "images/MOB-pajak.png" : "images/MOB-goblin.png";
+  $("enemyImage").alt = name;
+} else {
+  $("enemyImage").hidden = true;
+}
   $("combatLog").textContent = `${name} atakuje! Wybierz atak albo obronę.`;
 
   updateCombatDisplay();
