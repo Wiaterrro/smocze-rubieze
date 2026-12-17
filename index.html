@@ -1774,18 +1774,27 @@ function goblinTurn(playerMessage = "") {
     ? Math.floor(Math.random() * 3) + 1
     : rollK6();
 
-  let damage = roll;
-  let enemyMessage =
-    `${enemyName} rzuca K${dieSize}: ${roll}. Zadaje Ci ${damage} obrażeń.`;
+  let clawDamage = 0;
 
-  if (isDefending) {
-    damage = Math.max(0, roll - 3);
-    enemyMessage =
-      `${enemyName} rzuca K${dieSize}: ${roll}. ` +
-      (damage > 0
-        ? `Twoja obrona zmniejsza obrażenia do ${damage}.`
-        : "Dzięki obronie nie tracisz HP.");
-  }
+if (enemyName === "Wilk" && roll === 6) {
+  clawDamage = Math.floor(Math.random() * 3) + 1;
+}
+
+let damage = roll + clawDamage;
+
+let enemyMessage =
+  `${enemyName} rzuca K${dieSize}: ${roll}.`;
+
+if (clawDamage > 0) {
+  enemyMessage += ` Wilk trafia pazurami za dodatkowe ${clawDamage} obrażeń.`;
+}
+
+if (isDefending) {
+  damage = Math.max(0, damage - 3);
+  enemyMessage += ` Twoja obrona zmniejsza łączne obrażenia do ${damage}.`;
+} else {
+  enemyMessage += ` Zadaje Ci ${damage} obrażeń.`;
+}
 
   state.hp = Math.max(0, state.hp - damage);
   isDefending = false;
