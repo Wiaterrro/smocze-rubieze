@@ -27,12 +27,6 @@ header {
   background: linear-gradient(120deg, #20271c, #342719);
   border-bottom: 1px solid #55503a;
 }
-
-header #resetBtn {
-  position: absolute;
-  top: 35px;
-  right: max(20px, calc((100% - 1100px)/2));
-}
     h1 { margin: 0; color: var(--gold); letter-spacing: 1px; }
     header p { margin: 5px 0 0; color: var(--muted); }
     main {
@@ -625,6 +619,11 @@ background-repeat: no-repeat;
   font-size: clamp(42px, 9vw, 96px);
   letter-spacing: 3px;
 }
+.start-dragon {
+  margin-bottom: 8px;
+  font-size: clamp(64px, 12vw, 120px);
+  line-height: 1;
+}
 
 .start-content p {
   margin: 16px 0 32px;
@@ -643,16 +642,12 @@ background-repeat: no-repeat;
 <body>
   <div id="startScreen">
   <div class="start-content">
-    <h1>Smocze Rubieże</h1>
+  <div class="start-dragon">🐉</div>
+  <h1>Smocze Rubieże</h1>
     <p>Opowieść o odwadze, pradawnej magii i smokach z Gór Popiołu.</p>
     <button id="startBtn" type="button">START</button>
   </div>
 </div>
-  <header>
-    <h1>🐉 Smocze Rubieże</h1>
-    <p>Opowieść o odwadze, pradawnej magii i smokach z Gór Popiołu.</p>
-    <button id="resetBtn">↻ Zacznij od nowa</button>
-  </header>
 
   <main>
     <aside>
@@ -685,6 +680,7 @@ background-repeat: no-repeat;
         </div>
 
         <p>🪙 Złoto: <strong id="gold"></strong></p>
+        <button id="resetBtn" type="button">↻ Zacznij od nowa</button>
       </section>
     </aside>
 
