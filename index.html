@@ -599,10 +599,48 @@ main > aside:nth-of-type(2) {
   justify-content: center;
   gap: 10px;
 }
-    
+#startScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background:
+    linear-gradient(rgb(17 19 15 / 45%), rgb(17 19 15 / 85%)),
+    var(--bg);
+}
+
+.start-content h1 {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(42px, 9vw, 96px);
+  letter-spacing: 3px;
+}
+
+.start-content p {
+  margin: 16px 0 32px;
+  color: var(--text);
+  font-size: clamp(16px, 3vw, 22px);
+}
+
+#startBtn {
+  min-width: 180px;
+  padding: 14px 36px;
+  font-size: 24px;
+  font-weight: bold;
+}
 </style>
 </head>
 <body>
+  <div id="startScreen">
+  <div class="start-content">
+    <h1>Smocze Rubieże</h1>
+    <p>Opowieść o odwadze, pradawnej magii i smokach z Gór Popiołu.</p>
+    <button id="startBtn" type="button">START</button>
+  </div>
+</div>
   <header>
     <h1>🐉 Smocze Rubieże</h1>
     <p>Opowieść o odwadze, pradawnej magii i smokach z Gór Popiołu.</p>
@@ -890,6 +928,9 @@ main > aside:nth-of-type(2) {
   state.totalXp = 0;
 }
     const $ = id => document.getElementById(id);
+    $("startBtn").addEventListener("click", () => {
+  $("startScreen").hidden = true;
+});
 $("backpackToggleBtn").addEventListener("click", () => {
   const inventory = $("inventory");
   const isOpen = !inventory.hidden;
@@ -2128,6 +2169,7 @@ $("resetBtn").addEventListener("click", () => {
   $("potionBtn").disabled = true;
 
   render();
+$("startScreen").hidden = false;
 });
 
     render();
