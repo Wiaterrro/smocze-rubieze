@@ -401,16 +401,19 @@ main > aside:nth-of-type(2) {
   font-size: 0.8em;
   color: #29271f;
 }
-
-.world-map .map-location:disabled {
-  opacity: 1;
-  cursor: default;
-}
-
-.world-map .map-location:hover {
+.world-map .map-location:not(:disabled):hover {
   background: rgba(238, 233, 216, 0.9);
   border-color: #786640;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.3);
+}
+
+.world-map .map-location:disabled,
+.world-map .map-location:disabled:hover {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background: rgba(238, 233, 216, 0.72);
+  border-color: rgba(120, 102, 64, 0.75);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
     
 #worldMapModal .world-map-window {
@@ -811,7 +814,7 @@ background-repeat: no-repeat;
           style="left: 84%; top: 33%;">🌫️ Bagna</button>
 
       <button class="map-location" data-location="Lochy"
-          style="left: 90%; top: 75%;">🔒 Lochy</button>
+          style="left: 90%; top: 75%;">⏳ Lochy</button>
   </div>
 </div>
 
@@ -1186,11 +1189,14 @@ function updateMapLocations() {
 
     if (requiredLevel === undefined) return;
 
-    button.disabled = state.level < requiredLevel;
+    const locked = state.level < requiredLevel;
+    button.disabled = locked;
     button.replaceChildren();
 
     const name = document.createElement("span");
-    name.textContent = button.dataset.originalText;
+    name.textContent = locked
+      ? `🔒 ${button.dataset.originalText}`
+      : button.dataset.originalText;
     button.appendChild(name);
 
     const level = document.createElement("small");
