@@ -2111,7 +2111,7 @@ $("attackBtn").onclick = () => {
 
 if (goblinHp <= 0) {
     const stats = monsterStats[enemyName];
-    const xpMessage = addExperience(enemyXpReward);
+    addExperience(enemyXpReward);
     const goldReward = stats?.gold ?? 0;
 
     state.gold += goldReward;
@@ -2128,7 +2128,8 @@ if (goblinHp <= 0) {
       : "";
 
     finishCombat(
-      `Pokonujesz przeciwnika: ${enemyName}. Zdobywasz ${enemyXpReward} XP i ${goldReward} sztuk złota.${dropMessage} ${xpMessage}`
+      `Pokonujesz przeciwnika: ${enemyName}. Zdobywasz ${enemyXpReward} punktów doświadczenia 
+       i ${goldReward} sztuk złota!${dropMessage}`
     );
 
   return;
