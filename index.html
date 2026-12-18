@@ -711,7 +711,30 @@ background-repeat: no-repeat;
     line-height: 1.15;
   }
 }
-    
+#equipmentModal .equipment-window {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+#equipmentModal .equipment-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#equipmentModal .equipment-slot {
+  min-width: 0;
+  overflow: hidden;
+}
+
+#equipmentModal .slot-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+#equipmentModal .equipment-slot small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
 <body>
