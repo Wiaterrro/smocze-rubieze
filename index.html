@@ -425,9 +425,19 @@ main > aside:nth-of-type(2) {
 }
 
 #worldMapTitle,
-#worldMapModal .world-map-window > p,
+#worldMapModal .world-map-window > p {
+  grid-column: 2;
+}
+
 #travelBtn {
   grid-column: 2;
+  grid-row: 4;
+  align-self: end;
+  justify-self: start;
+  width: auto;
+  max-width: 260px;
+  padding: 8px 12px;
+  font-size: 14px;
 }
 
 #worldMapModal .map-scroll {
@@ -1230,10 +1240,22 @@ function selectMapLocation(location) {
     );
   });
 
-  $("mapMessage").textContent =
-    location === "Lochy"
-      ? "Lochy będą dostępne w późniejszym etapie."
-      : `Wybrana lokacja: ${location}.`;
+  if (location === "Lochy") {
+    $("mapMessage").textContent = "Lochy będą dostępne w późniejszym etapie.";
+    return;
+  }
+
+  const price = travelPrices[state.currentLocation]?.[location];
+
+  if (location === state.currentLocation) {
+    $("mapMessage").textContent = `Jesteś już w lokacji: ${location}.`;
+  } else if (price === undefined) {
+    $("mapMessage").textContent =
+      `Cena podróży do lokacji ${location} nie została jeszcze ustalona.`;
+  } else {
+    $("mapMessage").textContent =
+      `Podróż do lokacji ${location} będzie kosztować ${price} złota.`;
+  }
 }
 
 function openWorldMap() {
