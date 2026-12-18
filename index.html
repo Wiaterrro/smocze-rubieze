@@ -56,6 +56,26 @@ main > aside:nth-of-type(2) {
       background: var(--panel); border: 1px solid #414537;
       border-radius: 12px; padding: 18px; margin-bottom: 16px;
     }
+.combat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.combat-layout[hidden] {
+  display: none;
+}
+
+.combat-placeholder {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .combat-layout {
+    grid-template-columns: 1fr;
+  }
+}
     h2, h3 { color: var(--gold); margin: 0 0 12px; }
 .backpack-title {
   text-align: center;
@@ -817,7 +837,8 @@ background-repeat: no-repeat;
     <button id="leaveTownBtn">🚪 Opuść osadę</button>
   </div>
 </div>
-        <div class="story" id="story"></div>
+        <div class="story" id="story">
+        </div>
         <div class="actions" id="adventureActions">
           <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
           <button id="mapOpenBtn">🌍 Pokaż mapę</button>
@@ -831,27 +852,50 @@ background-repeat: no-repeat;
         </div>
 
       </div>
-      <div class="panel" id="combatPanel" hidden>
-<h2 id="enemyTitle">⚔️ Walka</h2>
-<img id="enemyImage" class="enemy-image" src="images/template-blank.png" alt="Goblin">
-<p><span id="enemyNameLabel">Goblin</span>: <strong id="goblinHpText">18 / 18 HP</strong></p>
-<div class="bar">
-    <div id="goblinHpBar" class="fill hp" style="width: 100%"></div>
-  </div>
+      <div id="combatLayout" class="combat-layout" hidden>
+        <div class="panel combat-placeholder" aria-hidden="true">
+      </div>
+      <div id="combatLayout" class="combat-layout" hidden>
+  <div class="panel combat-placeholder" aria-hidden="true"></div>
 
-  <p id="combatLog">Goblin zastępuje Ci drogę!</p>
-  <div id="diceLog" class="muted" style="white-space: pre-line; margin-top: 12px;"></div>
+  <div class="panel" id="combatPanel" hidden>
+    <h2 id="enemyTitle">⚔️ Walka</h2>
 
-  <div class="actions">
-    <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
-    <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
-    <button id="defendBtn">🛡️ Broń się</button>
-    <button id="escapeBtn">🏃 Spróbuj uciec</button>
-    <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
-    <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
+    <img
+      id="enemyImage"
+      class="enemy-image"
+      src="images/template-blank.png"
+      alt="Goblin"
+    >
+
+    <p>
+      <span id="enemyNameLabel">Goblin</span>:
+      <strong id="goblinHpText">18 / 18 HP</strong>
+    </p>
+
+    <div class="bar">
+      <div id="goblinHpBar" class="fill hp" style="width: 100%"></div>
+    </div>
+
+    <p id="combatLog">Goblin zastępuje Ci drogę!</p>
+
+    <div
+      id="diceLog"
+      class="muted"
+      style="white-space: pre-line; margin-top: 12px;"
+    ></div>
+
+    <div class="actions">
+      <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
+      <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
+      <button id="defendBtn">🛡️ Broń się</button>
+      <button id="escapeBtn">🏃 Spróbuj uciec</button>
+      <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
+      <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
+    </div>
   </div>
 </div>
-    </section>
+</section>
   </main>
   
   <img id="amuletPreview" src="images/amulet-ochrony.png"
@@ -1849,6 +1893,7 @@ $("alchemistBtn").addEventListener("click", () => {
   startExploreCooldown();
 
   $("combatPanel").hidden = true;
+  $("combatLayout").hidden = true;
   $("diceLog").textContent = "";
 let goblinHp = 18;
 let goblinMaxHp = 18;
@@ -1951,6 +1996,7 @@ function startCombat(name = "Goblin", hp = null) {
   $("escapeBtn").disabled = false;
   $("adventurePanel").hidden = true;
   $("combatPanel").hidden = false;
+  $("combatLayout").hidden = false;
   $("enemyTitle").textContent = `⚔️ Walka z: ${name}`;
   $("enemyNameLabel").textContent = name;
 
@@ -2009,6 +2055,8 @@ $("potionBtn").disabled =
 }
 
 function finishCombat(message) {
+  $("combatLayout").hidden = true;
+  $("combatPanel").hidden = true;
   $("townPanel").hidden = true;
   $("shopInventory").hidden = true;
   $("story").hidden = false;
