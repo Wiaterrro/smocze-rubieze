@@ -810,7 +810,7 @@ background-repeat: no-repeat;
       <button class="map-location" data-location="Bagna"
           style="left: 84%; top: 33%;">🌫️ Bagna</button>
 
-      <button class="map-location" data-location="Lochy" disabled
+      <button class="map-location" data-location="Lochy"
           style="left: 90%; top: 75%;">🔒 Lochy</button>
   </div>
 </div>
@@ -1170,12 +1170,13 @@ function showEquipmentChoices(slot) {
 let selectedMapLocation = "Polana";
     
     const locationMinLevel = {
-  "Polana": 0,
+  "Polana": 1,
   "Puszcza": 5,
   "Krań": 10,
   "Rzeka Dusz": 15,
   "Bagna": 18,
-  "Zaklęty Las": 20
+  "Zaklęty Las": 20,
+  "Lochy": 1
 };
 
 function updateMapLocations() {
@@ -1239,11 +1240,6 @@ function selectMapLocation(location) {
       button.dataset.location === selectedMapLocation
     );
   });
-
-  if (location === "Lochy") {
-    $("mapMessage").textContent = "Lochy będą dostępne w późniejszym etapie.";
-    return;
-  }
 
   const price = travelPrices[state.currentLocation]?.[location];
 
