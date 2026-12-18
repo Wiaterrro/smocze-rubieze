@@ -2184,14 +2184,13 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   goblinTurn();
 };
 const locationMonsters = {
-  "Polana": ["Pająk", "Wilk", "Pszczoła",
-    "Wąż", "Golem", "Ork", "Trol", "Minotaur",
+  "Polana": ["Pająk", "Wilk", "Pszczoła"],
+  "Krań": ["Goblin"],
+  "Bagna": ["Ghoul", "Wąż", "Golem", "Ork", "Trol", "Minotaur",
     "Wampir", "Szkielet", "Zombie", "Duch", "Ghast",
     "Harpia", "Wilkołak", "Niedźwiedź", "Gargulec",
     "Behemot", "Dżin", "Mumia", "Demon",
-    "Smok Czerwony", "Smok Zielony"],
-  "Krań": ["Goblin"],
-  "Bagna": ["Ghoul"]
+    "Smok Czerwony", "Smok Zielony"]
 };
 
 const availableMonsters = locationMonsters[state.currentLocation] || [];
