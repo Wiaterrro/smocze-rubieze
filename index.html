@@ -2028,6 +2028,8 @@ function startCombat(name = "Goblin", hp = null) {
   $("attackBtn").disabled = false;
   $("defendBtn").disabled = false;
   $("potionBtn").disabled = false;
+  $("escapeBtn").disabled = false;
+  $("combatSpellBtn").disabled = false;
   $("diceLog").textContent = "";
   $("restBtn").disabled = true;
   escapeUsed = false;
@@ -2114,6 +2116,8 @@ function finishCombat(message) {
   $("attackBtn").disabled = true;
   $("defendBtn").disabled = true;
   $("potionBtn").disabled = true;
+  $("escapeBtn").disabled = true;
+  $("combatSpellBtn").disabled = true;
 
   state.story = message;
   render();
