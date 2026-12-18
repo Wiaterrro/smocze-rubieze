@@ -690,6 +690,27 @@ background-repeat: no-repeat;
 #startBtn:hover {
   background-image: url("images/start-2.png");
 }
+@media (max-width: 700px) {
+  #worldMapModal .map-scroll {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+
+  #worldMapModal .world-map > img {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+  }
+
+  #worldMapModal .world-map .map-location {
+    max-width: 30%;
+    padding: 4px 6px;
+    font-size: clamp(9px, 2.5vw, 13px);
+    line-height: 1.15;
+  }
+}
     
 </style>
 </head>
