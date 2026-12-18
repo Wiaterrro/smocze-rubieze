@@ -1861,11 +1861,32 @@ let isDefending = false;
 let escapeUsed = false;
 
 const monsterStats = {
-  "Goblin":  { hp: 18, xp: 25, gold: 8,  drop: "Tkanina", chance: 0.10 },
-  "Pająk":   { hp: 10, xp: 10, gold: 3,  drop: "Jedwab pająka", chance: 0.10 },
-  "Wilk":    { hp: 16, xp: 18, gold: 6,  drop: "Kieł wilka", chance: 0.10 },
-  "Pszczoła":{ hp: 8,  xp: 12, gold: 2,  drop: "Nektar", chance: 0.10 },
-  "Ghoul":   { hp: 30, xp: 40, gold: 12, drop: "Krew ghoula", chance: 0.10 }
+  "Goblin":       { hp: 18, xp: 25, gold: 8,  drop: "Tkanina",          chance: 0.10 },
+  "Pająk":        { hp: 10, xp: 10, gold: 3,  drop: "Jedwab pająka",   chance: 0.10 },
+  "Wilk":         { hp: 16, xp: 18, gold: 6,  drop: "Kieł wilka",      chance: 0.10 },
+  "Pszczoła":     { hp: 8,  xp: 12, gold: 2,  drop: "Nektar",          chance: 0.10 },
+  "Ghoul":        { hp: 30, xp: 40, gold: 12, drop: "Krew ghoula",     chance: 0.10 },
+
+  "Wąż":          { hp: 12, xp: 15, gold: 4,  drop: null, chance: 0 },
+  "Golem":        { hp: 45, xp: 60, gold: 20, drop: null, chance: 0 },
+  "Ork":          { hp: 25, xp: 35, gold: 10, drop: null, chance: 0 },
+  "Trol":         { hp: 38, xp: 50, gold: 15, drop: null, chance: 0 },
+  "Minotaur":     { hp: 50, xp: 70, gold: 25, drop: null, chance: 0 },
+  "Wampir":       { hp: 40, xp: 65, gold: 22, drop: null, chance: 0 },
+  "Szkielet":     { hp: 18, xp: 25, gold: 7,  drop: null, chance: 0 },
+  "Zombie":       { hp: 22, xp: 28, gold: 6,  drop: null, chance: 0 },
+  "Duch":         { hp: 20, xp: 35, gold: 8,  drop: null, chance: 0 },
+  "Ghast":        { hp: 35, xp: 55, gold: 18, drop: null, chance: 0 },
+  "Harpia":       { hp: 28, xp: 40, gold: 12, drop: null, chance: 0 },
+  "Wilkołak":     { hp: 42, xp: 65, gold: 20, drop: null, chance: 0 },
+  "Niedźwiedź":   { hp: 35, xp: 45, gold: 10, drop: null, chance: 0 },
+  "Gargulec":     { hp: 40, xp: 55, gold: 18, drop: null, chance: 0 },
+  "Behemot":      { hp: 60, xp: 90, gold: 35, drop: null, chance: 0 },
+  "Dżin":         { hp: 38, xp: 65, gold: 25, drop: null, chance: 0 },
+  "Mumia":        { hp: 32, xp: 45, gold: 14, drop: null, chance: 0 },
+  "Demon":        { hp: 55, xp: 85, gold: 30, drop: null, chance: 0 },
+  "Smok Czerwony":{ hp: 80, xp: 150, gold: 60, drop: null, chance: 0 },
+  "Smok Zielony": { hp: 75, xp: 140, gold: 55, drop: null, chance: 0 }
 };
 
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
@@ -2162,8 +2183,13 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 
   goblinTurn();
 };
-    const locationMonsters = {
-  "Polana": ["Pająk", "Wilk", "Pszczoła"],
+const locationMonsters = {
+  "Polana": ["Pająk", "Wilk", "Pszczoła",
+    "Wąż", "Golem", "Ork", "Trol", "Minotaur",
+    "Wampir", "Szkielet", "Zombie", "Duch", "Ghast",
+    "Harpia", "Wilkołak", "Niedźwiedź", "Gargulec",
+    "Behemot", "Dżin", "Mumia", "Demon",
+    "Smok Czerwony", "Smok Zielony"],
   "Krań": ["Goblin"],
   "Bagna": ["Ghoul"]
 };
