@@ -1861,11 +1861,11 @@ let isDefending = false;
 let escapeUsed = false;
 
 const monsterStats = {
-  "Goblin": { hp: 18, xp: 25 },
-  "Pająk": { hp: 10, xp: 10 },
-  "Wilk": { hp: 16, xp: 18 },
-  "Pszczoła": { hp: 8, xp: 12 },
-  "Ghoul": { hp: 30, xp: 40 }
+  "Goblin":  { hp: 18, xp: 25, gold: 8,  drop: "Tkanina", chance: 0.10 },
+  "Pająk":   { hp: 10, xp: 10, gold: 3,  drop: "Jedwab pająka", chance: 0.10 },
+  "Wilk":    { hp: 16, xp: 18, gold: 6,  drop: "Kieł wilka", chance: 0.10 },
+  "Pszczoła":{ hp: 8,  xp: 12, gold: 2,  drop: "Nektar", chance: 0.10 },
+  "Ghoul":   { hp: 30, xp: 40, gold: 12, drop: "Krew ghoula", chance: 0.10 }
 };
 
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
@@ -2088,32 +2088,30 @@ $("attackBtn").onclick = () => {
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
 
-  if (goblinHp <= 0) {
+if (goblinHp <= 0) {
+    const stats = monsterStats[enemyName];
     const xpMessage = addExperience(enemyXpReward);
+    const goldReward = stats?.gold ?? 0;
 
-    if (enemyIsSpider) {
-      const gotSilk = Math.random() < 0.10;
+    state.gold += goldReward;
 
-      if (gotSilk) {
-        state.inventory.push("Jedwab pająka");
-      }
+    const gotDrop =
+      stats?.drop && Math.random() < (stats.chance ?? 0);
 
-      finishCombat(
-        gotSilk
-          ? `Pokonujesz pająka! Zdobywasz 10 XP i przedmiot: Jedwab pająka. ${xpMessage}`
-          : `Pokonujesz pająka! Zdobywasz 10 XP. ${xpMessage}`
-      );
-    } else {
-      const goldReward = 8;
-      state.gold += goldReward;
-
-      finishCombat(
-        `Pokonujesz goblina! Zdobywasz ${goldReward} sztuk złota. ${xpMessage}`
-      );
+    if (gotDrop) {
+      state.inventory.push(stats.drop);
     }
 
-    return;
-  }
+    const dropMessage = gotDrop
+      ? ` Wypada przedmiot: ${stats.drop}.`
+      : "";
+
+    finishCombat(
+      `Pokonujesz przeciwnika: ${enemyName}. Zdobywasz ${enemyXpReward} XP i ${goldReward} sztuk złota.${dropMessage} ${xpMessage}`
+    );
+
+  return;
+}
 
   goblinTurn(playerMessage);
 
