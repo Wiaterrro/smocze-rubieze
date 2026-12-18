@@ -70,6 +70,13 @@ main > aside:nth-of-type(2) {
 .combat-placeholder {
   min-width: 0;
 }
+.combat-hero-image {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin: 12px auto;
+  object-fit: contain;
+}
 
 @media (max-width: 700px) {
   .combat-layout {
@@ -853,7 +860,42 @@ background-repeat: no-repeat;
 
       </div>
 <div id="combatLayout" class="combat-layout" hidden>
-  <div class="panel combat-placeholder" aria-hidden="true"></div>
+  <div class="panel combat-placeholder">
+  <h2>🗡️ JacekJocek 🗡️</h2>
+
+  <img
+    class="combat-hero-image"
+    src="images/rycerz.png"
+    alt="JacekJocek, rycerz"
+  >
+
+  <div class="stat">
+    <div class="stat-label">
+      <span>❤️ HP</span>
+      <span id="combatHeroHpText"></span>
+    </div>
+    <div class="bar">
+      <div id="combatHeroHpBar" class="fill hp"></div>
+    </div>
+  </div>
+
+  <div class="stat">
+    <div class="stat-label">
+      <span>🔷 Mana</span>
+      <span id="combatHeroManaText"></span>
+    </div>
+    <div class="bar">
+      <div id="combatHeroManaBar" class="fill mana"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="defendBtn">🛡️ Broń się</button>
+    <button id="escapeBtn">🏃 Spróbuj uciec</button>
+    <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
+    <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
+  </div>
+</div>
 
   <div class="panel" id="combatPanel" hidden>
     <h2 id="enemyTitle">⚔️ Walka</h2>
@@ -885,10 +927,6 @@ background-repeat: no-repeat;
     <div class="actions">
       <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
       <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
-      <button id="defendBtn">🛡️ Broń się</button>
-      <button id="escapeBtn">🏃 Spróbuj uciec</button>
-      <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
-      <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
     </div>
   </div>
 </div>
@@ -1888,6 +1926,8 @@ $("alchemistBtn").addEventListener("click", () => {
     
   $("exploreBtn").addEventListener("click", () => {
   if (exploreCoolingDown) return;
+    state.mana = Math.min(state.maxMana, state.mana + 1);
+    render();
   startExploreCooldown();
 
   $("combatPanel").hidden = true;
@@ -2038,6 +2078,13 @@ const enemyImages = {
 }
 
 function updateCombatDisplay() {
+  $("combatHeroHpText").textContent = `${state.hp} / ${state.maxHp}`;
+  $("combatHeroHpBar").style.width =
+    `${Math.max(0, state.hp / state.maxHp * 100)}%`;
+
+  $("combatHeroManaText").textContent = `${state.mana} / ${state.maxMana}`;
+  $("combatHeroManaBar").style.width =
+    `${Math.max(0, state.mana / state.maxMana * 100)}%`;
   $("goblinHpText").textContent = `${goblinHp} / ${goblinMaxHp} HP`;
   $("goblinHpBar").style.width =
     `${Math.max(0, goblinHp / goblinMaxHp * 100)}%`;
