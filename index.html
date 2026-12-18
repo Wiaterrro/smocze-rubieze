@@ -29,10 +29,15 @@ header {
 }
     h1 { margin: 0; color: var(--gold); letter-spacing: 1px; }
     header p { margin: 5px 0 0; color: var(--muted); }
-    main {
-      max-width: 1100px; margin: 24px auto; padding: 0 16px;
-      display: grid; grid-template-columns: 260px minmax(0, 1fr) 240px; gap: 18px;
-    }
+main {
+  width: 100%;
+  max-width: none;
+  margin: 24px 0;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 240px;
+  gap: 18px;
+}
     main > aside:first-of-type {
   grid-column: 1;
   grid-row: 1;
