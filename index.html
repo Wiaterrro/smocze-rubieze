@@ -890,7 +890,7 @@ background-repeat: no-repeat;
   </div>
 
   <div class="actions">
-    <div id="playerDiceRoller" class="dice-roller" aria-hidden="true">⚀</div>
+    <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
     <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     <button id="defendBtn">🛡️ Broń się</button>
     <button id="escapeBtn">🏃 Spróbuj uciec</button>
@@ -927,7 +927,7 @@ background-repeat: no-repeat;
     ></div>
 
     <div class="actions">
-      <div id="enemyDiceRoller" class="dice-roller" aria-hidden="true">⚀</div>
+      <div id="diceRoller" class="dice-roller" aria-hidden="true">⚀</div>
       <button id="attackBtn">⚔️ Atakuj (rzuć K6)</button>
     </div>
   </div>
@@ -1983,7 +1983,7 @@ function throwAttackDie() {
 
   pendingAttackRoll = rollK6();
 
-  const die = $("playerDiceRoller");
+  const die = $("diceRoller");
   die.textContent = dieFaces[pendingAttackRoll - 1];
   die.classList.remove("rolling");
 
@@ -2152,11 +2152,6 @@ function goblinTurn(playerMessage = "") {
   const roll = enemyName === "Pszczoła"
     ? Math.floor(Math.random() * 3) + 1
     : rollK6();
-  const enemyDie = $("enemyDiceRoller");
-  enemyDie.textContent = dieFaces[roll - 1];
-  enemyDie.classList.remove("rolling");
-  void enemyDie.offsetWidth;
-  enemyDie.classList.add("rolling");
 
   let clawDamage = 0;
 
