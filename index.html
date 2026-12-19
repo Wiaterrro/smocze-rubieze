@@ -762,26 +762,6 @@ background-repeat: no-repeat;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-#shopModal:not([hidden]) {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.65);
-}
-
-#shopModal > div {
-  position: relative;
-  width: min(500px, 90vw);
-  max-height: 80vh;
-  overflow-y: auto;
-  padding: 24px;
-  background: white;
-  color: black;
-  border-radius: 12px;
-}
 </style>
 </head>
 <body>
@@ -1819,9 +1799,7 @@ function leaveTown() {
   state.story = `Wracasz na szlak w lokacji: ${state.currentLocation}.`;
   render();
 }
-$("closeShopBtn").addEventListener("click", () => {
-  $("shopModal").hidden = true;
-});
+
 $("enterTownBtn").addEventListener("click", enterTown);
 $("leaveTownBtn").addEventListener("click", leaveTown);
     function closePurchaseModal() {
@@ -1868,7 +1846,7 @@ $("purchaseModal").addEventListener("click", event => {
 function openShop(shopName) {
   const shopMessages = {
     "Kowal": "Kowal pokazuje Ci broń i wyposażenie, które ma na sprzedaż.",
-    "Kupiec": "Kupiec pokazuje Ci zioła ze swojego kramu.",
+    "Kupiec": "Kupiec pokazuje Ci i zioła ze swojego kramu.",
     "Karczmarz": "Karczmarz pokazuje Ci zwoje z dostępnymi zadaniami.",
     "Alchemik": "Alchemik pokazuje Ci swoje zaklęte zwoje i mikstury."
   };
@@ -1876,6 +1854,7 @@ function openShop(shopName) {
   $("townMessage").textContent =
     shopMessages[shopName] || "NPC pokazuje Ci swoje towary.";
 
+  $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
 
@@ -1885,24 +1864,23 @@ function openShop(shopName) {
     const li = document.createElement("li");
     li.textContent = "Brak dostępnych przedmiotów.";
     $("shopItems").appendChild(li);
-  } else {
-    items.forEach(item => {
-      const li = document.createElement("li");
-      const button = document.createElement("button");
-
-      button.textContent =
-        `${item.name} x${item.quantity} — ${item.price} złota`;
-
-      button.addEventListener("click", () => {
-        confirmPurchase(item, shopName);
-      });
-
-      li.appendChild(button);
-      $("shopItems").appendChild(li);
-    });
+    return;
   }
 
-  $("shopModal").hidden = false;
+  items.forEach(item => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+
+    button.textContent =
+      `${item.name} x${item.quantity} — ${item.price} złota`;
+
+   button.addEventListener("click", () => {
+  confirmPurchase(item, shopName);
+});
+
+    li.appendChild(button);
+    $("shopItems").appendChild(li);
+  });
 }
     
 $("blacksmithBtn").addEventListener("click", () => {
@@ -2534,19 +2512,5 @@ $("startScreen").hidden = false;
 
     render();
   </script>
-<div id="shopModal" hidden>
-  <div>
-    <button id="closeShopBtn" type="button">Zamknij</button>
-    <h2 id="shopTitle"></h2>
-    <div id="shopItems"></div>
-  </div>
-</div>
-
-<script>
-document.getElementById("closeShopBtn").addEventListener("click", () => {
-  document.getElementById("shopModal").hidden = true;
-});
-</script>
-
 </body>
 </html>
