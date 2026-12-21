@@ -2520,12 +2520,18 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
   render();
 });
 
-    $("restBtn").addEventListener("click", () => {
+$("restBtn").addEventListener("click", () => {
   if (state.gold < 15) {
     state.story = "Nie masz dość złota na odpoczynek w karczmie. Potrzebujesz 15 sztuk złota.";
     render();
     return;
   }
+
+  const confirmed = confirm(
+    "Odpoczynek w karczmie kosztuje 15 sztuk złota.\nOdzyskasz do 10 HP i do 8 many.\n\nCzy chcesz odpocząć?"
+  );
+
+  if (!confirmed) return;
 
   state.gold -= 15;
   state.hp = clamp(state.hp + 10, 0, state.maxHp);
