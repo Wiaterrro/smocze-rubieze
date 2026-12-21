@@ -2130,6 +2130,11 @@ function updateCombatDisplay() {
   $("combatHeroHpText").textContent = `${state.hp} / ${state.maxHp}`;
   $("combatHeroHpBar").style.width =
     `${Math.max(0, state.hp / state.maxHp * 100)}%`;
+  $("combatHeroShieldText").textContent =
+  `${state.shield} / ${state.maxShield}`;
+
+  $("combatHeroShieldBar").style.width =
+  `${Math.max(0, state.shield / state.maxShield * 100)}%`;
 
   $("combatHeroManaText").textContent = `${state.mana} / ${state.maxMana}`;
   $("combatHeroManaBar").style.width =
@@ -2515,6 +2520,39 @@ $("healSpellBtn").addEventListener("click", () => {
     `Rzucasz zaklęcie leczenia, zużywasz 8 many i odzyskujesz ${healed} HP.`;
 
   $("spellModal").hidden = true;
+  render();
+});
+    $("shieldSpellBtn").addEventListener("click", () => {
+  if (!combatActive) {
+    alert("Ten czar można rzucić tylko podczas walki.");
+    return;
+  }
+
+  if (state.shieldCooldown > 0) {
+    alert("Musisz poczekać na 2 rzuty kostką, zanim ponownie rzucisz ten czar.");
+    return;
+  }
+
+  if (state.mana < 20) {
+    alert("Nie masz wystarczająco many. Czar kosztuje 8 many.");
+    return;
+  }
+
+  if (state.shield >= state.maxShield) {
+    alert("Masz już pełną tarczę.");
+    return;
+  }
+
+  const gained = Math.floor(Math.random() * 5) + 1;
+
+  state.mana -= 20;
+  state.shield = Math.min(state.maxShield, state.shield + gained);
+  state.shieldCooldown = 2;
+
+  state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${Math.min(gained, state.maxShield - state.shield + gained)} punktów tarczy.`;
+
+  $("spellModal").hidden = true;
+  updateCombatDisplay();
   render();
 });
 
