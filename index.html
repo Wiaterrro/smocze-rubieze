@@ -2573,10 +2573,7 @@ state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${actualGain} punktów
 
 $("spellModal").hidden = true;
 render();
-
-requestAnimationFrame(() => {
-  updateCombatDisplay();
-});
+updateCombatDisplay();
 });
 
 $("resetBtn").addEventListener("click", () => {
