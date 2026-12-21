@@ -796,6 +796,14 @@ background-repeat: no-repeat;
 .fill.shield {
   background-color: #f1c40f;
 }
+.town-image {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
 </style>
 </head>
 <body>
@@ -863,6 +871,11 @@ background-repeat: no-repeat;
   <span id="currentLocationLabel" style="font-size: 0.75em; color: var(--muted);"></span>
 </h2>
         <div id="townPanel" hidden>
+<img
+  src="images/wioska-osada.png"
+  alt="Osada"
+  class="town-image"
+>
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
 <div id="shopInventory" hidden>
   <div class="shop-window panel">
