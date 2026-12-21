@@ -1120,7 +1120,7 @@ background-repeat: no-repeat;
     const initialState = {
       name: "JacekJocek Wędrowiec",
       currentLocation: "Polana",
-      level: 1, hp: 30, maxHp: 30, shield: 0, maxShield: 30,
+      level: 1, hp: 30, maxHp: 30, shield: 0, maxShield: 20,
       mana: 20, maxMana: 20, shieldCooldown: 0,
       xp: 0, totalXp: 0, gold: 12,
       inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
@@ -1148,7 +1148,7 @@ background-repeat: no-repeat;
 );
     state.name = "JacekJocek Wędrowiec";
     if (typeof state.shield !== "number") state.shield = 0;
-    if (typeof state.maxShield !== "number") state.maxShield = 30;
+    if (typeof state.maxShield !== "number") state.maxShield = 20;
     if (typeof state.shieldCooldown !== "number") state.shieldCooldown = 0;
     if (!state.currentLocation) {
   state.currentLocation = "Polana";
@@ -2274,6 +2274,7 @@ $("attackBtn").onclick = () => {
 
   const roll = pendingAttackRoll ?? rollK6();
   pendingAttackRoll = null;
+  if (state.shieldCooldown > 0) state.shieldCooldown--;
 
   const bonus = getWeaponAttackBonus();
   const damage = roll + bonus;
@@ -2548,7 +2549,7 @@ $("healSpellBtn").addEventListener("click", () => {
     return;
   }
 
-  const gained = Math.floor(Math.random() * 5) + 1;
+  const gained = Math.floor(Math.random() * 6) + 5;
 
   state.mana -= 20;
   state.shield = Math.min(state.maxShield, state.shield + gained);
