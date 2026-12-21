@@ -901,9 +901,17 @@ background-repeat: no-repeat;
       <span>❤️ HP</span>
       <span id="combatHeroHpText"></span>
     </div>
-    <div class="bar">
-      <div id="combatHeroHpBar" class="fill hp"></div>
-    </div>
+<div class="bar">
+  <div id="combatHeroHpBar" class="fill hp"></div>
+</div>
+
+<div class="stat-label">
+  <span>🛡️ Tarcza</span>
+  <span id="combatHeroShieldText"></span>
+</div>
+<div class="bar">
+  <div id="combatHeroShieldBar" class="fill shield"></div>
+</div>
   </div>
 
   <div class="stat">
@@ -1102,7 +1110,8 @@ background-repeat: no-repeat;
     const initialState = {
       name: "JacekJocek Wędrowiec",
       currentLocation: "Polana",
-      level: 1, hp: 30, maxHp: 30, mana: 20, maxMana: 20,
+      level: 1, hp: 30, maxHp: 30, shield: 0, maxShield: 30,
+      mana: 20, maxMana: 20, shieldCooldown: 0,
       xp: 0, totalXp: 0, gold: 12,
       inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
       equipment: {
@@ -1128,6 +1137,9 @@ background-repeat: no-repeat;
   item === "Siekiere" ? "Siekiera" : item
 );
     state.name = "JacekJocek Wędrowiec";
+    if (typeof state.shield !== "number") state.shield = 0;
+    if (typeof state.maxShield !== "number") state.maxShield = 30;
+    if (typeof state.shieldCooldown !== "number") state.shieldCooldown = 0;
     if (!state.currentLocation) {
   state.currentLocation = "Polana";
 }
