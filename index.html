@@ -790,7 +790,9 @@ background-repeat: no-repeat;
 #shieldSpellBtn {
   transform: translate(-20px, 40px);
 }
-    
+.fill.shield {
+  background-color: #f1c40f;
+}
 </style>
 </head>
 <body>
@@ -1148,7 +1150,8 @@ background-repeat: no-repeat;
 );
     state.name = "JacekJocek Wędrowiec";
     if (typeof state.shield !== "number") state.shield = 0;
-    if (typeof state.maxShield !== "number") state.maxShield = 20;
+    state.maxShield = 20;
+    state.shield = Math.min(Number(state.shield) || 0, state.maxShield);
     if (typeof state.shieldCooldown !== "number") state.shieldCooldown = 0;
     if (!state.currentLocation) {
   state.currentLocation = "Polana";
@@ -2166,6 +2169,7 @@ function finishCombat(message) {
   $("chronicleTitleText").textContent = "📜 Kronika przygody";
   $("enterTownBtn").hidden = true;
   combatActive = false;
+  state.shield = 0;
   $("adventurePanel").hidden = false;
   $("exploreBtn").disabled = false;
   $("fieldPotionBtn").disabled = false;
@@ -2179,14 +2183,22 @@ function finishCombat(message) {
   state.story = message;
   render();
 }
+    
+function applyDamageToPlayer(amount) {
+  const absorbed = Math.min(state.shield, amount);
+  state.shield -= absorbed;
 
+  const hpDamage = amount - absorbed;
+  state.hp = Math.max(0, state.hp - hpDamage);
+}
+    
 function goblinTurn(playerMessage = "") {
   let poisonMessage = "";
 
   // Trucizna z poprzedniego ataku zadaje 2 HP na turę.
   // Licznik zmniejszamy przed kolejnym atakiem potwora.
   if (enemyPoisonTurns > 0) {
-    state.hp = Math.max(0, state.hp - 2);
+    applyDamageToPlayer(2);
     enemyPoisonTurns--;
 
     poisonMessage = "\nTrucizna zadaje Ci 2 obrażenia.";
@@ -2234,7 +2246,7 @@ if (isDefending) {
   enemyMessage += ` Zadaje Ci ${damage} obrażeń.`;
 }
 
-  state.hp = Math.max(0, state.hp - damage);
+  applyDamageToPlayer(damage);
   isDefending = false;
 
   // Pszczoła zatruwa tylko wtedy, gdy wyrzuci 3.
