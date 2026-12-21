@@ -2562,17 +2562,18 @@ $("healSpellBtn").addEventListener("click", () => {
     return;
   }
 
-  const gained = Math.floor(Math.random() * 6) + 5;
+const gained = Math.floor(Math.random() * 6) + 5;
+const actualGain = Math.min(gained, state.maxShield - state.shield);
 
-  state.mana -= 20;
-  state.shield = Math.min(state.maxShield, state.shield + gained);
-  state.shieldCooldown = 2;
+state.mana -= 20;
+state.shield += actualGain;
+state.shieldCooldown = 2;
 
-  state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${Math.min(gained, state.maxShield - state.shield + gained)} punktów tarczy.`;
+state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${actualGain} punktów tarczy.`;
 
-  $("spellModal").hidden = true;
-  updateCombatDisplay();
-  render();
+$("spellModal").hidden = true;
+render();
+updateCombatDisplay();
 });
 
 $("resetBtn").addEventListener("click", () => {
