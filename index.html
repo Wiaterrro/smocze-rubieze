@@ -2575,8 +2575,8 @@ state.shieldCooldown = 2;
 state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${actualGain} punktów tarczy.`;
 
 $("spellModal").hidden = true;
-render();
 updateCombatDisplay();
+save();
 });
 
 $("resetBtn").addEventListener("click", () => {
