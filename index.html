@@ -2574,9 +2574,19 @@ state.shieldCooldown = 2;
 
 state.story = `Rzucasz „Solidną Tarczę” i zyskujesz ${actualGain} punktów tarczy.`;
 
+// Odśwież pola w oknie walki natychmiast.
+$("combatHeroManaText").textContent =
+  `${state.mana} / ${state.maxMana}`;
+$("combatHeroManaBar").style.width =
+  `${Math.max(0, state.mana / state.maxMana * 100)}%`;
+
+$("combatHeroShieldText").textContent =
+  `${state.shield} / ${state.maxShield}`;
+$("combatHeroShieldBar").style.width =
+  `${Math.max(0, state.shield / state.maxShield * 100)}%`;
+
 $("spellModal").hidden = true;
 render();
-updateCombatDisplay();
 });
 
 $("resetBtn").addEventListener("click", () => {
