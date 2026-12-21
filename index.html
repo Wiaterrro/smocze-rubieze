@@ -2428,7 +2428,7 @@ const locationMonsters = {
 const availableMonsters = locationMonsters[state.currentLocation] || [];
 
 // Potwór może pojawić się podczas wyprawy w lokacji, do której pasuje.
-if (availableMonsters.length > 0 && Math.random() < 0.35) {
+if (availableMonsters.length > 0 && Math.random() < 0.20) {
   const monster =
     availableMonsters[Math.floor(Math.random() * availableMonsters.length)];
 
