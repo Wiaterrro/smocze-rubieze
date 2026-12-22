@@ -1187,6 +1187,18 @@ background-repeat: no-repeat;
       state = {...initialState};
     }
     state.inventory = state.inventory.map(item =>
+  typeof item === "string" && item.toLowerCase() === "stary miecz"
+    ? "Stary miecz [Atak+1]"
+    : item
+);
+
+if (
+  typeof state.equipment?.weapon === "string" &&
+  state.equipment.weapon.toLowerCase() === "stary miecz"
+) {
+  state.equipment.weapon = "Stary miecz [Atak+1]";
+}
+    state.inventory = state.inventory.map(item =>
   item === "Siekiere" ? "Siekiera" : item
 );
     state.name = "JacekJocek Wędrowiec";
@@ -1739,7 +1751,7 @@ function addExperience(amount) {
   },
   {
     chance: 4,
-    text: "W opuszczonej skrzyni próbujesz znaleźć stary miecz [Atak+1].",
+    text: "W opuszczonej skrzyni próbujesz znaleźć Stary miecz [Atak+1].",
     reward: "Stary miecz [Atak+1]"
   },
   {
@@ -1772,7 +1784,7 @@ const itemFailureTexts = {
   "Kryształ many": "Kryształ okazuje się zwykłym kamieniem.",
   "Amulet ochrony": "Kupiec zmienia zdanie i zatrzymuje amulet.",
   "Smocza łuska": "Łuska kruszy się, zanim zdołasz ją podnieść.",
-  "Stary miecz [Atak+1]": "Miecz jest zbyt zardzewiały, by dało się go zabrać.",
+  "Stary miecz [Atak+1]": "Miecz jest zbyt zardzewiały, aby dało się go zabrać.",
   "Ruda żelaza": "Ruda rozpada się na drobne kawałki."
 };
     
