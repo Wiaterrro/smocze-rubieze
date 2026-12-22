@@ -873,6 +873,34 @@ background-repeat: no-repeat;
     grid-template-columns: 1fr;
   }
 }
+    #townPanel {
+  position: relative;
+}
+
+#shopInventory {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 18%);
+}
+
+#shopInventory[hidden] {
+  display: none;
+}
+
+.shop-layout {
+  width: min(900px, 100%);
+}
+
+.shop-layout > .shop-window {
+  background: rgb(25 28 24 / 78%);
+  border: 1px solid rgb(255 255 255 / 22%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
 </style>
 </head>
 <body>
