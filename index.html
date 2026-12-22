@@ -857,6 +857,22 @@ background-repeat: no-repeat;
     grid-template-columns: 1fr;
   }
 }
+    .shop-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.shop-layout > .shop-window {
+  width: auto;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .shop-layout {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -927,16 +943,14 @@ background-repeat: no-repeat;
           
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
 <div id="shopInventory" hidden>
-  <div class="shop-window panel">
-  <button id="closeShopBtn" type="button">Zamknij</button>
-
-  <div class="shop-columns">
-    <div class="shop-player-side">
+  <div class="shop-layout">
+    <div class="shop-window panel">
       <h3>Twój plecak</h3>
       <ul id="shopPlayerItems" class="inventory"></ul>
     </div>
 
-    <div class="shop-npc-side">
+    <div class="shop-window panel">
+      <button id="closeShopBtn" type="button">Zamknij</button>
       <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
       <h3 id="shopTitle">Oferta sklepu</h3>
       <ul id="shopItems" class="inventory"></ul>
@@ -946,7 +960,6 @@ background-repeat: no-repeat;
       </div>
     </div>
   </div>
-</div>
 </div>
   <div class="town-scene">
   <img src="images/wioska-osada.png" alt="Osada" class="town-image">
