@@ -765,7 +765,7 @@ background-repeat: no-repeat;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-    #shopInventory:not([hidden]) {
+#shopInventory:not([hidden]) {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -826,6 +826,20 @@ background-repeat: no-repeat;
   flex-wrap: wrap;
   gap: 8px;
 }
+.shop-npc-portrait {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  margin: 12px auto;
+}
+
+.shop-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+    
 </style>
 </head>
 <body>
@@ -898,8 +912,15 @@ background-repeat: no-repeat;
 <div id="shopInventory" hidden>
   <div class="shop-window panel">
     <button id="closeShopBtn" type="button">Zamknij</button>
+
+    <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
+
     <h3 id="shopTitle">Oferta sklepu</h3>
     <ul id="shopItems" class="inventory"></ul>
+
+    <div class="shop-actions">
+      <button id="restBtn" type="button" hidden>🏡 Odpocznij</button>
+    </div>
   </div>
 </div>
 
@@ -915,7 +936,6 @@ background-repeat: no-repeat;
 </div>
 
   <div class="actions">
-    <button id="restBtn">🏡 Odpocznij</button>
     <button id="leaveTownBtn">🚪 Opuść osadę</button>
   </div>
 </div>
@@ -1955,6 +1975,17 @@ function openShop(shopName) {
     "Karczmarz": "Karczmarz pokazuje Ci zwoje z zadaniami.",
     "Alchemik": "Alchemik pokazuje Ci swoje zaklęte zwoje i mikstury."
   };
+
+  const shopPortraits = {
+    "Kowal": "images/NPC-glowa-kowal.png",
+    "Kupiec": "images/NPC-glowa-kupiec.png",
+    "Karczmarz": "images/NPC-glowa-karczmarz.png",
+    "Alchemik": "images/NPC-glowa-alchemik.png"
+  };
+
+  $("shopNpcPortrait").src = shopPortraits[shopName];
+  $("shopNpcPortrait").alt = shopName;
+  $("restBtn").hidden = shopName !== "Karczmarz";
 
   $("townMessage").textContent =
     shopMessages[shopName] || "NPC pokazuje Ci swoje towary.";
