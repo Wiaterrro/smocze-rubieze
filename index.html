@@ -2521,24 +2521,27 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 });
 
 $("restBtn").addEventListener("click", () => {
-  if (state.gold < 15) {
-    state.story = "Nie masz dość złota na odpoczynek w karczmie. Potrzebujesz 15 sztuk złota.";
+  if (state.gold < 20) {
+    state.story = "Nie masz dość złota na odpoczynek w karczmie. Potrzebujesz 20 sztuk złota.";
     render();
     return;
   }
 
   $("purchaseTitle").textContent = "Potwierdź odpoczynek";
   $("purchaseMessage").textContent =
-    "Odpoczynek kosztuje 15 sztuk złota. Odzyskasz do 10 HP i do 8 many. Czy chcesz odpocząć?";
+  "Czy chcesz odpocząć? Koszt: 20 sztuk złota. Odzyskasz 10–20 HP i 8 MP.";
   $("purchaseConfirmBtn").textContent = "Odpoczywam";
   $("purchaseModal").hidden = false;
 
   $("purchaseConfirmBtn").onclick = () => {
-    state.gold -= 15;
-    state.hp = clamp(state.hp + 10, 0, state.maxHp);
-    state.mana = clamp(state.mana + 8, 0, state.maxMana);
-    state.story =
-      "Płacisz 15 sztuk złota i odpoczywasz w karczmie. Odzyskujesz do 10 HP i 8 many.";
+    const oldHp = state.hp;
+    const healed = Math.floor(Math.random() * 11) + 10;
+
+state.gold -= 20;
+state.hp = clamp(state.hp + healed, 0, state.maxHp);
+state.mana = clamp(state.mana + 8, 0, state.maxMana);
+state.story =
+  `Płacisz 20 sztuk złota i odpoczywasz w karczmie. Odzyskujesz ${state.hp - oldHp} Punktów Życia oraz 8 puntów many`;
 
     closePurchaseModal();
     $("purchaseTitle").textContent = "Potwierdź zakup";
