@@ -2527,17 +2527,30 @@ $("restBtn").addEventListener("click", () => {
     return;
   }
 
-  const confirmed = confirm(
-    "Odpoczynek w karczmie kosztuje 15 sztuk złota.\nOdzyskasz do 10 HP i do 8 many.\n\nCzy chcesz odpocząć?"
-  );
+  $("purchaseTitle").textContent = "Potwierdź odpoczynek";
+  $("purchaseMessage").textContent =
+    "Odpoczynek kosztuje 15 sztuk złota. Odzyskasz do 10 HP i do 8 many. Czy chcesz odpocząć?";
+  $("purchaseConfirmBtn").textContent = "Odpoczywam";
+  $("purchaseModal").hidden = false;
 
-  if (!confirmed) return;
+  $("purchaseConfirmBtn").onclick = () => {
+    state.gold -= 15;
+    state.hp = clamp(state.hp + 10, 0, state.maxHp);
+    state.mana = clamp(state.mana + 8, 0, state.maxMana);
+    state.story =
+      "Płacisz 15 sztuk złota i odpoczywasz w karczmie. Odzyskujesz do 10 HP i 8 many.";
 
-  state.gold -= 15;
-  state.hp = clamp(state.hp + 10, 0, state.maxHp);
-  state.mana = clamp(state.mana + 8, 0, state.maxMana);
-  state.story = "Płacisz 15 sztuk złota i odpoczywasz w karczmie. Odzyskujesz do 10 HP i 8 many.";
-  render();
+    closePurchaseModal();
+    $("purchaseTitle").textContent = "Potwierdź zakup";
+    $("purchaseConfirmBtn").textContent = "Kupuję";
+    render();
+  };
+
+  $("purchaseCancelBtn").onclick = () => {
+    closePurchaseModal();
+    $("purchaseTitle").textContent = "Potwierdź zakup";
+    $("purchaseConfirmBtn").textContent = "Kupuję";
+  };
 });
 
 function openSpellbook() {
