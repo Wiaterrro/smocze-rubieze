@@ -1177,7 +1177,7 @@ background-repeat: no-repeat;
         shield: null,
         weapon: null
       },
-      story: "Witaj, wędrowcze. U bram osady Brzeziny czeka zwiadowczyni z wieścią o smoku. Co uczynisz?"
+      story: "Witaj, wędrowcze. W tym jakże strasznym świecie czeka na Ciebie wiele wyzwań, zagadek oraz potworów. Co uczynisz?"
     };
 
     let state;
@@ -1319,7 +1319,7 @@ const emptySlotImages = {
 };
 
 const equippedItemImages = {
-  "Stary miecz": "images/stary-miecz-1.png",
+  "Stary miecz [Atak+1]": "images/stary-miecz-1.png",
   "Miecz Dwuręczny [Atak+2]": "images/dwureczny-miecz-2.png",
   "Amulet ochrony": "images/amulet-ochrony.png"
     //"Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
@@ -1739,8 +1739,8 @@ function addExperience(amount) {
   },
   {
     chance: 4,
-    text: "W opuszczonej skrzyni próbujesz znaleźć stary miecz.",
-    reward: "Stary miecz"
+    text: "W opuszczonej skrzyni próbujesz znaleźć stary miecz [Atak+1].",
+    reward: "Stary miecz [Atak+1]"
   },
   {
     chance: 5,
@@ -1761,7 +1761,7 @@ const itemSuccessChances = {
   "Kryształ many": 20,
   "Amulet ochrony": 15,
   "Smocza łuska": 5,
-  "Stary miecz": 10,
+  "Stary miecz [Atak+1]": 10,
   "Ruda żelaza": 35
 };
 
@@ -1772,7 +1772,7 @@ const itemFailureTexts = {
   "Kryształ many": "Kryształ okazuje się zwykłym kamieniem.",
   "Amulet ochrony": "Kupiec zmienia zdanie i zatrzymuje amulet.",
   "Smocza łuska": "Łuska kruszy się, zanim zdołasz ją podnieść.",
-  "Stary miecz": "Miecz jest zbyt zardzewiały, by dało się go zabrać.",
+  "Stary miecz [Atak+1]": "Miecz jest zbyt zardzewiały, by dało się go zabrać.",
   "Ruda żelaza": "Ruda rozpada się na drobne kawałki."
 };
     
@@ -1811,7 +1811,7 @@ function loseExperience(amount) {
 }
     const shopStock = {
   "Kowal": [
-    { name: "Stary miecz", price: 30 },
+    { name: "Stary miecz [Atak+1]", price: 30 },
     { name: "Amulet ochrony", price: 50 },
     { name: "Siekiera", price: 35 },
     { name: "Kilof", price: 30 },
