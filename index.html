@@ -826,6 +826,18 @@ background-repeat: no-repeat;
   flex-wrap: wrap;
   gap: 8px;
 }
+.shop-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  text-align: left;
+}
+
+.shop-player-side,
+.shop-npc-side {
+  min-width: 0;
+}
+
 .shop-npc-portrait {
   display: block;
   width: 120px;
@@ -839,7 +851,12 @@ background-repeat: no-repeat;
   justify-content: flex-end;
   margin-top: 12px;
 }
-    
+
+@media (max-width: 600px) {
+  .shop-columns {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -911,15 +928,22 @@ background-repeat: no-repeat;
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
 <div id="shopInventory" hidden>
   <div class="shop-window panel">
-    <button id="closeShopBtn" type="button">Zamknij</button>
+  <button id="closeShopBtn" type="button">Zamknij</button>
 
-    <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
+  <div class="shop-columns">
+    <div class="shop-player-side">
+      <h3>Twój plecak</h3>
+      <ul id="shopPlayerItems" class="inventory"></ul>
+    </div>
 
-    <h3 id="shopTitle">Oferta sklepu</h3>
-    <ul id="shopItems" class="inventory"></ul>
+    <div class="shop-npc-side">
+      <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
+      <h3 id="shopTitle">Oferta sklepu</h3>
+      <ul id="shopItems" class="inventory"></ul>
 
-    <div class="shop-actions">
-      <button id="restBtn" type="button" hidden>🏡 Odpocznij</button>
+      <div class="shop-actions">
+        <button id="restBtn" type="button" hidden>🏡 Odpocznij</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1993,6 +2017,24 @@ function openShop(shopName) {
   $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
+  $("shopPlayerItems").replaceChildren();
+
+const playerCounts = {};
+state.inventory.forEach(item => {
+  playerCounts[item] = (playerCounts[item] || 0) + 1;
+});
+
+if (Object.keys(playerCounts).length === 0) {
+  const li = document.createElement("li");
+  li.textContent = "Plecak jest pusty.";
+  $("shopPlayerItems").appendChild(li);
+} else {
+  Object.entries(playerCounts).forEach(([item, count]) => {
+    const li = document.createElement("li");
+    li.textContent = count > 1 ? `${item} x${count}` : item;
+    $("shopPlayerItems").appendChild(li);
+  });
+}
 
   const items = townStock[shopName] || [];
 
