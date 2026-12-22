@@ -2103,7 +2103,11 @@ function rollK6() {
 }
   function getWeaponAttackBonus() {
   const weapon = state.equipment?.weapon || "";
-  return weapon.includes("[Atak+2]") ? 2 : 0;
+
+  if (weapon.includes("[Atak+2]")) return 2;
+  if (weapon.includes("[Atak+1]")) return 1;
+
+  return 0;
 }
 
 function startCombat(name = "Goblin", hp = null) {
