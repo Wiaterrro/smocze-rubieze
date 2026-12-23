@@ -1719,7 +1719,7 @@ function selectMapLocation(location) {
 function openWorldMap() {
   updateMapLocations();
   const dungeonButton = document.querySelector('.map-location[data-location="Lochy"]');
-  dungeonButton.textContent = `⏳ Lochy — poziom ${state.dungeonLevel}`;
+  dungeonButton.textContent = `⏳ Lochy poziom ${state.dungeonLevel}`;
   $("worldMapModal").hidden = false;
   $("currentLocationText").textContent = state.currentLocation;
   selectMapLocation(state.currentLocation);
