@@ -1245,6 +1245,8 @@ background-repeat: no-repeat;
 
 <div id="dungeonWinModal" class="equipment-modal" hidden>
   <div class="equipment-window" role="dialog" aria-modal="true">
+    <button id="dungeonWinCloseBtn" class="equipment-close"
+        aria-label="Zamknij gratulacje">✕</button>
     <h2 id="dungeonWinTitle"></h2>
     <p id="dungeonWinMessage"></p>
   </div>
@@ -1749,6 +1751,8 @@ let dungeonRocks = new Set();
 let dungeonGold = new Map();
 let dungeonMonsters = new Map();
 let dungeonCombat = false;
+let dungeonDefeated = new Set();
+let dungeonEncounterKey = null;
 let dungeonPlayer = { x: 0, y: 0 };
 let dungeonCooldown = false;
 
@@ -1760,6 +1764,8 @@ function openDungeon() {
   dungeonRocks = new Set();
   dungeonGold = new Map();
   dungeonMonsters = new Map();
+  dungeonDefeated = new Set();
+  dungeonEncounterKey = null;
 
   // Losuje 12 skał. Skały nie stykają się bokami,
   // żeby nie odcinały przejścia przez loch.
@@ -1839,6 +1845,8 @@ function renderDungeon() {
         cell.textContent = "💰";
       } else if (dungeonMonsters.has(key)) {
         cell.textContent = "👹";
+      } else if (dungeonDefeated.has(key)) {
+        cell.textContent = "💀";
       } else {
         cell.textContent = "·";
       }
@@ -1887,6 +1895,9 @@ function finishDungeon() {
 $("dungeonCloseBtn").addEventListener("click", () => {
   $("dungeonModal").hidden = true;
 });
+$("dungeonWinCloseBtn").addEventListener("click", () => {
+  $("dungeonWinModal").hidden = true;
+});
 
 function moveDungeon(dx, dy) {
   if ($("dungeonModal").hidden) return;
@@ -1921,6 +1932,7 @@ function moveDungeon(dx, dy) {
   if (dungeonMonsters.has(key)) {
     const monsterName = dungeonMonsters.get(key);
     dungeonMonsters.delete(key);
+    dungeonEncounterKey = key;
 
     $("dungeonModal").hidden = true;
     dungeonCombat = true;
@@ -2675,6 +2687,14 @@ function finishCombat(message) {
 render();
 
 if (dungeonCombat) {
+  if (
+    message.startsWith("Pokonujesz przeciwnika:") &&
+    dungeonEncounterKey
+  ) {
+    dungeonDefeated.add(dungeonEncounterKey);
+  }
+
+  dungeonEncounterKey = null;
   dungeonCombat = false;
   $("dungeonModal").hidden = false;
   renderDungeon();
