@@ -1757,7 +1757,10 @@ let dungeonPlayer = { x: 0, y: 0 };
 let dungeonCooldown = false;
 
 function openDungeon() {
-  if (dungeonCooldown) return;
+  if (dungeonCooldown) {
+    $("dungeonWinModal").hidden = false;
+    return;
+  }
 
   dungeonVisited = new Set(["0,0"]);
   dungeonPlayer = { x: 0, y: 0 };
@@ -1872,7 +1875,7 @@ function finishDungeon() {
   $("dungeonWinTitle").textContent =
     `Pokonałeś ${completedLevel} poziom lochu! Gratulacje!`;
 
-  let seconds = 10;
+  let seconds = 20;
   $("dungeonWinMessage").textContent =
     `Kolejny poziom lochu otworzy się za ${seconds} sekund.`;
   $("dungeonWinModal").hidden = false;
