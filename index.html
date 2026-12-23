@@ -1744,7 +1744,11 @@ document.querySelectorAll(".map-location").forEach(button => {
     }
   });
 });
-    let dungeonVisited = new Set();
+let dungeonVisited = new Set();
+let dungeonRocks = new Set();
+let dungeonGold = new Map();
+let dungeonMonsters = new Map();
+let dungeonCombat = false;
 let dungeonPlayer = { x: 0, y: 0 };
 let dungeonCooldown = false;
 
@@ -1753,6 +1757,57 @@ function openDungeon() {
 
   dungeonVisited = new Set(["0,0"]);
   dungeonPlayer = { x: 0, y: 0 };
+  dungeonRocks = new Set();
+  dungeonGold = new Map();
+  dungeonMonsters = new Map();
+
+  // Losuje 12 skał. Skały nie stykają się bokami,
+  // żeby nie odcinały przejścia przez loch.
+  while (dungeonRocks.size < 12) {
+    const x = 1 + Math.floor(Math.random() * 8);
+    const y = 1 + Math.floor(Math.random() * 8);
+    const key = `${x},${y}`;
+
+    const neighbors = [
+      `${x + 1},${y}`, `${x - 1},${y}`,
+      `${x},${y + 1}`, `${x},${y - 1}`
+    ];
+
+    if (!dungeonRocks.has(key) &&
+        !neighbors.some(cell => dungeonRocks.has(cell))) {
+      dungeonRocks.add(key);
+    }
+  }
+
+  function randomFreeCell() {
+    let key;
+
+    do {
+      const x = Math.floor(Math.random() * 10);
+      const y = Math.floor(Math.random() * 10);
+      key = `${x},${y}`;
+    } while (
+      key === "0,0" ||
+      dungeonRocks.has(key) ||
+      dungeonGold.has(key) ||
+      dungeonMonsters.has(key)
+    );
+
+    return key;
+  }
+
+  // 5 kupek po 5 sztuk złota.
+  for (let i = 0; i < 5; i++) {
+    dungeonGold.set(randomFreeCell(), 5);
+  }
+
+  // 3 potwory — używają istniejącej walki.
+  const monsterNames = ["Goblin", "Pająk", "Wilk", "Pszczoła", "Ghoul"];
+
+  for (let i = 0; i < 3; i++) {
+    const name = monsterNames[Math.floor(Math.random() * monsterNames.length)];
+    dungeonMonsters.set(randomFreeCell(), name);
+  }
 
   $("dungeonTitle").textContent = `Loch — poziom ${state.dungeonLevel}`;
   $("dungeonModal").hidden = false;
@@ -1774,7 +1829,20 @@ function renderDungeon() {
       if (visited) cell.classList.add("visited");
       if (isPlayer) cell.classList.add("player");
 
-      cell.textContent = isPlayer ? "♞" : visited ? "·" : "？";
+      if (isPlayer) {
+        cell.textContent = "♞";
+      } else if (!visited) {
+        cell.textContent = "？";
+      } else if (dungeonRocks.has(key)) {
+        cell.textContent = "🪨";
+      } else if (dungeonGold.has(key)) {
+        cell.textContent = "💰";
+      } else if (dungeonMonsters.has(key)) {
+        cell.textContent = "👹";
+      } else {
+        cell.textContent = "·";
+      }
+
       grid.appendChild(cell);
     }
   }
@@ -1794,7 +1862,7 @@ function finishDungeon() {
   save();
 
   $("dungeonWinTitle").textContent =
-    `Pokonałeś ${completedLevel}. poziom lochu! Gratulacje!`;
+    `Pokonałeś ${completedLevel} poziom lochu! Gratulacje!`;
 
   let seconds = 10;
   $("dungeonWinMessage").textContent =
@@ -1828,8 +1896,38 @@ function moveDungeon(dx, dy) {
 
   if (x < 0 || x > 9 || y < 0 || y > 9) return;
 
+  const key = `${x},${y}`;
+
+  // Skała zostaje odkryta, ale rycerz przez nią nie przejdzie.
+  if (dungeonRocks.has(key)) {
+    dungeonVisited.add(key);
+    renderDungeon();
+    $("dungeonProgress").textContent =
+      `Odkryte pola: ${dungeonVisited.size} / 100 — tam jest skała!`;
+    return;
+  }
+
   dungeonPlayer = { x, y };
-  dungeonVisited.add(`${x},${y}`);
+  dungeonVisited.add(key);
+
+  // Podniesienie kupki złota.
+  if (dungeonGold.has(key)) {
+    state.gold += dungeonGold.get(key);
+    dungeonGold.delete(key);
+    save();
+  }
+
+  // Wejście na pole potwora uruchamia istniejącą walkę.
+  if (dungeonMonsters.has(key)) {
+    const monsterName = dungeonMonsters.get(key);
+    dungeonMonsters.delete(key);
+
+    $("dungeonModal").hidden = true;
+    dungeonCombat = true;
+    startCombat(monsterName);
+    return;
+  }
+
   renderDungeon();
 }
 
@@ -2583,7 +2681,12 @@ function finishCombat(message) {
   $("combatSpellBtn").disabled = true;
 
   state.story = message;
-  render();
+render();
+
+if (dungeonCombat) {
+  dungeonCombat = false;
+  $("dungeonModal").hidden = false;
+  renderDungeon();
 }
     
 function applyDamageToPlayer(amount) {
