@@ -2475,15 +2475,6 @@ $("alchemistBtn").addEventListener("click", () => {
   render();
 });
     
-  $("exploreBtn").addEventListener("click", () => {
-  if (exploreCoolingDown) return;
-    state.mana = Math.min(state.maxMana, state.mana + 1);
-    render();
-  startExploreCooldown();
-
-  $("combatPanel").hidden = true;
-  $("combatLayout").hidden = true;
-  $("diceLog").textContent = "";
 let goblinHp = 18;
 let goblinMaxHp = 18;
 let enemyName = "Goblin";
@@ -2880,6 +2871,16 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 
   goblinTurn();
 };
+$("exploreBtn").addEventListener("click", () => {
+  if (exploreCoolingDown) return;
+    state.mana = Math.min(state.maxMana, state.mana + 1);
+    render();
+  startExploreCooldown();
+
+  $("combatPanel").hidden = true;
+  $("combatLayout").hidden = true;
+  $("diceLog").textContent = "";
+      
 const locationMonsters = {
   "Polana": ["Pająk", "Wilk", "Pszczoła"],
   "Krań": ["Goblin"],
