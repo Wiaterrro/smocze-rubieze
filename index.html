@@ -901,6 +901,30 @@ background-repeat: no-repeat;
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
 }
+.dungeon-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  width: min(90vw, 500px);
+  aspect-ratio: 1;
+  margin: 16px auto;
+}
+
+.dungeon-cell {
+  display: grid;
+  place-items: center;
+  background: #39342f;
+  border: 1px solid #766b5c;
+  font-size: clamp(12px, 3vw, 22px);
+}
+
+.dungeon-cell.visited {
+  background: #867451;
+}
+
+.dungeon-cell.player {
+  background: #c69b42;
+}
 </style>
 </head>
 <body>
@@ -1147,6 +1171,22 @@ background-repeat: no-repeat;
     <button id="travelBtn" type="button">Podróżuj do wybranej lokacji</button>
   </div>
 </div>
+<div id="dungeonModal" class="equipment-modal" hidden>
+  <div class="equipment-window dungeon-window" role="dialog" aria-modal="true">
+    <button id="dungeonCloseBtn" class="equipment-close" aria-label="Zamknij loch">✕</button>
+    <h2 id="dungeonTitle">Loch — poziom 1</h2>
+    <p id="dungeonProgress">Odkryte pola: 1 / 100</p>
+    <div id="dungeonGrid" class="dungeon-grid"></div>
+    <p class="muted">Poruszaj rycerzem strzałkami na klawiaturze.</p>
+  </div>
+</div>
+
+<div id="dungeonWinModal" class="equipment-modal" hidden>
+  <div class="equipment-window" role="dialog" aria-modal="true">
+    <h2 id="dungeonWinTitle"></h2>
+    <p id="dungeonWinMessage"></p>
+  </div>
+</div>
 <div id="spellModal" class="equipment-modal" hidden>
   <div class="equipment-window" role="dialog" aria-modal="true"
        aria-labelledby="spellTitle">
@@ -1248,7 +1288,7 @@ background-repeat: no-repeat;
     const initialState = {
       name: "JacekJocek Wędrowiec",
       currentLocation: "Polana",
-      level: 1, hp: 30, maxHp: 30, shield: 0, maxShield: 20,
+      level: 1, dungeonLevel: 1, hp: 30, maxHp: 30, shield: 0, maxShield: 20,
       mana: 20, maxMana: 20, shieldCooldown: 0,
       xp: 0, totalXp: 0, gold: 12,
       inventory: ["Miecz Dwuręczny [Atak+2]", "Mikstura leczenia", "Mapa Gór Popiołu"],
@@ -1272,10 +1312,13 @@ background-repeat: no-repeat;
       state = {...initialState};
     }
     state.inventory = state.inventory.map(item =>
-  typeof item === "string" && item.toLowerCase() === "stary miecz"
+typeof item === "string" && item.toLowerCase() === "stary miecz"
     ? "Stary miecz [Atak+1]"
     : item
 );
+if (typeof state.dungeonLevel !== "number") {
+  state.dungeonLevel = 1;
+}
 
 if (
   typeof state.equipment?.weapon === "string" &&
@@ -1629,10 +1672,114 @@ $("worldMapModal").addEventListener("click", event => {
 
 document.querySelectorAll(".map-location").forEach(button => {
   button.addEventListener("click", () => {
-    if (!button.disabled) {
+    if (button.disabled) return;
+
+    if (button.dataset.location === "Lochy") {
+      closeWorldMap();
+      openDungeon();
+    } else {
       selectMapLocation(button.dataset.location);
     }
   });
+});
+    let dungeonVisited = new Set();
+let dungeonPlayer = { x: 0, y: 0 };
+let dungeonCooldown = false;
+
+function openDungeon() {
+  if (dungeonCooldown) return;
+
+  dungeonVisited = new Set(["0,0"]);
+  dungeonPlayer = { x: 0, y: 0 };
+
+  $("dungeonTitle").textContent = `Loch — poziom ${state.dungeonLevel}`;
+  $("dungeonModal").hidden = false;
+  renderDungeon();
+}
+
+function renderDungeon() {
+  const grid = $("dungeonGrid");
+  grid.innerHTML = "";
+
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+      const cell = document.createElement("div");
+      const key = `${x},${y}`;
+      const visited = dungeonVisited.has(key);
+      const isPlayer = dungeonPlayer.x === x && dungeonPlayer.y === y;
+
+      cell.className = "dungeon-cell";
+      if (visited) cell.classList.add("visited");
+      if (isPlayer) cell.classList.add("player");
+
+      cell.textContent = isPlayer ? "♞" : visited ? "·" : "？";
+      grid.appendChild(cell);
+    }
+  }
+
+  $("dungeonProgress").textContent =
+    `Odkryte pola: ${dungeonVisited.size} / 100`;
+
+  if (dungeonVisited.size === 100) finishDungeon();
+}
+
+function finishDungeon() {
+  $("dungeonModal").hidden = true;
+  dungeonCooldown = true;
+
+  const completedLevel = state.dungeonLevel;
+  state.dungeonLevel++;
+  save();
+
+  $("dungeonWinTitle").textContent =
+    `Pokonałeś ${completedLevel}. poziom lochu! Gratulacje!`;
+
+  let seconds = 10;
+  $("dungeonWinMessage").textContent =
+    `Kolejny poziom lochu otworzy się za ${seconds} sekund.`;
+  $("dungeonWinModal").hidden = false;
+
+  const timer = setInterval(() => {
+    seconds--;
+
+    if (seconds > 0) {
+      $("dungeonWinMessage").textContent =
+        `Kolejny poziom lochu otworzy się za ${seconds} sekund.`;
+    } else {
+      clearInterval(timer);
+      $("dungeonWinModal").hidden = true;
+      dungeonCooldown = false;
+      openDungeon();
+    }
+  }, 1000);
+}
+
+$("dungeonCloseBtn").addEventListener("click", () => {
+  $("dungeonModal").hidden = true;
+});
+
+document.addEventListener("keydown", event => {
+  if ($("dungeonModal").hidden) return;
+
+  const moves = {
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0]
+  };
+
+  if (!moves[event.key]) return;
+  event.preventDefault();
+
+  const [dx, dy] = moves[event.key];
+  const x = dungeonPlayer.x + dx;
+  const y = dungeonPlayer.y + dy;
+
+  if (x < 0 || x > 9 || y < 0 || y > 9) return;
+
+  dungeonPlayer = { x, y };
+  dungeonVisited.add(`${x},${y}`);
+  renderDungeon();
 });
     
 const travelPrices = {
