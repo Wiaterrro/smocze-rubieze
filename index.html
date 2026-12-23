@@ -901,21 +901,40 @@ background-repeat: no-repeat;
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
 }
+.dungeon-window {
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.dungeon-board {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .dungeon-grid {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  width: min(90vw, 500px);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  width: min(65vw, 400px);
   aspect-ratio: 1;
-  margin: 16px auto;
+  flex: 0 1 400px;
+  min-width: 0;
+  margin: 12px 0;
 }
 
 .dungeon-cell {
   display: grid;
   place-items: center;
+  min-width: 0;
   background: #39342f;
   border: 1px solid #766b5c;
-  font-size: clamp(12px, 3vw, 22px);
+  font-size: clamp(10px, 2.5vw, 20px);
 }
 
 .dungeon-cell.visited {
@@ -924,6 +943,40 @@ background-repeat: no-repeat;
 
 .dungeon-cell.player {
   background: #c69b42;
+}
+
+.dungeon-controls {
+  display: grid;
+  grid-template-columns: repeat(2, 42px);
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.dungeon-controls button {
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .dungeon-board {
+    gap: 6px;
+  }
+
+  .dungeon-grid {
+    width: min(62vw, 300px);
+  }
+
+  .dungeon-controls {
+    grid-template-columns: repeat(2, 34px);
+    gap: 4px;
+  }
+
+  .dungeon-controls button {
+    width: 34px;
+    height: 34px;
+  }
 }
 </style>
 </head>
@@ -1176,7 +1229,16 @@ background-repeat: no-repeat;
     <button id="dungeonCloseBtn" class="equipment-close" aria-label="Zamknij loch">✕</button>
     <h2 id="dungeonTitle">Loch — poziom 1</h2>
     <p id="dungeonProgress">Odkryte pola: 1 / 100</p>
-    <div id="dungeonGrid" class="dungeon-grid"></div>
+<div class="dungeon-board">
+  <div id="dungeonGrid" class="dungeon-grid"></div>
+
+  <div class="dungeon-controls">
+    <button type="button" data-move="up" aria-label="Góra">▲</button>
+    <button type="button" data-move="left" aria-label="Lewo">◀</button>
+    <button type="button" data-move="down" aria-label="Dół">▼</button>
+    <button type="button" data-move="right" aria-label="Prawo">▶</button>
+  </div>
+</div>
     <p class="muted">Poruszaj rycerzem strzałkami na klawiaturze.</p>
   </div>
 </div>
@@ -1758,6 +1820,19 @@ $("dungeonCloseBtn").addEventListener("click", () => {
   $("dungeonModal").hidden = true;
 });
 
+function moveDungeon(dx, dy) {
+  if ($("dungeonModal").hidden) return;
+
+  const x = dungeonPlayer.x + dx;
+  const y = dungeonPlayer.y + dy;
+
+  if (x < 0 || x > 9 || y < 0 || y > 9) return;
+
+  dungeonPlayer = { x, y };
+  dungeonVisited.add(`${x},${y}`);
+  renderDungeon();
+}
+
 document.addEventListener("keydown", event => {
   if ($("dungeonModal").hidden) return;
 
@@ -1772,14 +1847,21 @@ document.addEventListener("keydown", event => {
   event.preventDefault();
 
   const [dx, dy] = moves[event.key];
-  const x = dungeonPlayer.x + dx;
-  const y = dungeonPlayer.y + dy;
+  moveDungeon(dx, dy);
+});
 
-  if (x < 0 || x > 9 || y < 0 || y > 9) return;
+document.querySelectorAll(".dungeon-controls button").forEach(button => {
+  button.addEventListener("click", () => {
+    const moves = {
+      up: [0, -1],
+      down: [0, 1],
+      left: [-1, 0],
+      right: [1, 0]
+    };
 
-  dungeonPlayer = { x, y };
-  dungeonVisited.add(`${x},${y}`);
-  renderDungeon();
+    const [dx, dy] = moves[button.dataset.move];
+    moveDungeon(dx, dy);
+  });
 });
     
 const travelPrices = {
