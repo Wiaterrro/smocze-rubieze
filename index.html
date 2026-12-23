@@ -2577,7 +2577,11 @@ function startCombat(name = "Goblin", hp = null) {
   const stats = monsterStats[name] || { hp: 18, xp: 25 };
 
   enemyName = name;
-  goblinMaxHp = hp ?? stats.hp;
+  const dungeonBonus = dungeonCombat
+  ? 1 + (state.dungeonLevel - 1) * 0.10
+  : 1;
+
+  goblinMaxHp = Math.ceil((hp ?? stats.hp) * dungeonBonus);
   goblinHp = goblinMaxHp;
   enemyIsSpider = name === "Pająk";
   enemyXpReward = stats.xp;
@@ -2692,17 +2696,27 @@ function finishCombat(message) {
 render();
 
 if (dungeonCombat) {
-  if (
-    message.startsWith("Pokonujesz przeciwnika:") &&
-    dungeonEncounterKey
-  ) {
-    dungeonDefeated.add(dungeonEncounterKey);
-  }
+  const diedInDungeon = message.startsWith("Przegrywasz walkę.");
 
-  dungeonEncounterKey = null;
-  dungeonCombat = false;
-  $("dungeonModal").hidden = false;
-  renderDungeon();
+  if (diedInDungeon) {
+    state.dungeonLevel = 1;
+    save();
+    dungeonEncounterKey = null;
+    dungeonCombat = false;
+    $("dungeonModal").hidden = true;
+  } else {
+    if (
+      message.startsWith("Pokonujesz przeciwnika:") &&
+      dungeonEncounterKey
+    ) {
+      dungeonDefeated.add(dungeonEncounterKey);
+    }
+
+    dungeonEncounterKey = null;
+    dungeonCombat = false;
+    $("dungeonModal").hidden = false;
+    renderDungeon();
+  }
 }
 }
     
@@ -2753,6 +2767,11 @@ if (enemyName === "Wilk" && roll === 6) {
 }
 
 let damage = roll + clawDamage;
+
+if (dungeonCombat) {
+  const dungeonBonus = 1 + (state.dungeonLevel - 1) * 0.10;
+  damage = Math.ceil(damage * dungeonBonus);
+}
 
 let enemyMessage =
   `${enemyName} rzuca K${dieSize}: ${roll}.`;
