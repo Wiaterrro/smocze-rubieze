@@ -2605,7 +2605,7 @@ function startCombat(name = "Goblin", hp = null) {
   $("combatPanel").hidden = false;
   $("combatLayout").hidden = false;
   const displayName =
-  dungeonCombat && state.dungeonLevel > 2 ? `Elite ${name}` : name;
+  dungeonCombat && state.dungeonLevel >= 2 ? `Elite ${name}` : name;
 
 $("enemyTitle").textContent = `⚔️ Walka: ${displayName}`;
 $("enemyNameLabel").textContent = displayName;
