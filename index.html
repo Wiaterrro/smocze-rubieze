@@ -1481,7 +1481,9 @@ function showEquipmentChoices(slot) {
 
   if (state.equipment[slot]) {
     const removeButton = document.createElement("button");
-    removeButton.textContent = `Zdejmij: ${state.equipment[slot]}`;
+    const boldLabel = document.createElement("strong");
+    boldLabel.textContent = "Zdejmij:";
+    removeButton.append(boldLabel, ` ${state.equipment[slot]}`);
     removeButton.addEventListener("click", () => {
       state.inventory.push(state.equipment[slot]);
       state.equipment[slot] = null;
