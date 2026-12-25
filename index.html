@@ -2426,15 +2426,20 @@ sellItemsBtn.onclick = () => {
   shopSellItems.replaceChildren();
 
   const itemsForSale = {
-  "Kowal": ["Stary miecz [Atak+1]"],
-  "Kupiec": [],
-  "Karczmarz": [],
-  "Alchemik": []
+  "Kowal": {
+    "Stary miecz [Atak+1]": 8
+  },
+  "Kupiec": {},
+  "Karczmarz": {},
+  "Alchemik": {
+    "Zioła lecznicze": 3,
+    "Grzyb alchemiczny": 5
+  }
 };
 
 const sellableItems = [...new Set(
   state.inventory.filter(item =>
-    itemsForSale[shopName]?.includes(item)
+    Object.hasOwn(itemsForSale[shopName] || {}, item)
   )
 )];
 
@@ -2447,6 +2452,7 @@ const sellableItems = [...new Set(
 
   sellableItems.forEach(item => {
     const quantity = state.inventory.filter(entry => entry === item).length;
+    const unitPrice = itemsForSale[shopName][item];
     const li = document.createElement("li");
     li.textContent = `${item} — masz: ${quantity}`;
 
@@ -2458,11 +2464,11 @@ const sellableItems = [...new Set(
     slider.disabled = quantity < 2;
 
     const quantityText = document.createElement("span");
-    quantityText.textContent = ` 1 szt. — 8 złota`;
+    quantityText.textContent = ` 1 szt. — ${unitPrice} złota`;
 
     slider.addEventListener("input", () => {
       quantityText.textContent =
-        ` ${slider.value} szt. — ${Number(slider.value) * 8} złota`;
+        ` ${slider.value} szt. — ${Number(slider.value) * unitPrice} złota`
     });
 
     const sellButton = document.createElement("button");
@@ -2470,7 +2476,7 @@ const sellableItems = [...new Set(
 
     sellButton.onclick = () => {
       const amount = Number(slider.value);
-      const totalGold = amount * 8;
+      const totalGold = amount * unitPrice;
 
       if (!confirm(`Czy na pewno sprzedać ${amount} szt. za ${totalGold} złota?`)) {
         return;
