@@ -2984,9 +2984,14 @@ $("attackBtn").onclick = () => {
 
   goblinHp = Math.max(0, goblinHp - damage);
 
+const enemyNameForMessage =
+  enemyName.toLowerCase() === "pszczoła"
+    ? "pszczole"
+    : `${enemyName.toLowerCase()}owi`;
+      
   const playerMessage = bonus > 0
-    ? `Ty rzucasz K6: ${roll}. Zadajesz ${enemyName.toLowerCase()}owi ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
-    : `Ty rzucasz K6: ${roll}. Zadajesz ${enemyName.toLowerCase()}owi ${damage} obrażeń.`;
+    ? `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
+    : `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${damage} obrażeń.`;
 
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
