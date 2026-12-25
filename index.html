@@ -910,6 +910,7 @@ background-repeat: no-repeat;
 
 .dungeon-board {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
@@ -923,7 +924,6 @@ background-repeat: no-repeat;
   gap: 2px;
   width: min(65vw, 400px);
   aspect-ratio: 1;
-  flex: 0 1 400px;
   min-width: 0;
   margin: 12px 0;
 }
@@ -947,7 +947,10 @@ background-repeat: no-repeat;
 
 .dungeon-controls {
   display: grid;
-  grid-template-columns: repeat(2, 42px);
+  grid-template-columns: repeat(3, 42px);
+  grid-template-areas:
+    ". up ."
+    "left down right";
   gap: 6px;
   flex: 0 0 auto;
 }
@@ -957,6 +960,22 @@ background-repeat: no-repeat;
   height: 42px;
   font-size: 18px;
   cursor: pointer;
+}
+
+.dungeon-controls button:nth-child(1) {
+  grid-area: up;
+}
+
+.dungeon-controls button:nth-child(2) {
+  grid-area: left;
+}
+
+.dungeon-controls button:nth-child(3) {
+  grid-area: down;
+}
+
+.dungeon-controls button:nth-child(4) {
+  grid-area: right;
 }
 
 @media (max-width: 420px) {
@@ -969,7 +988,7 @@ background-repeat: no-repeat;
   }
 
   .dungeon-controls {
-    grid-template-columns: repeat(2, 34px);
+    grid-template-columns: repeat(3, 34px);
     gap: 4px;
   }
 
