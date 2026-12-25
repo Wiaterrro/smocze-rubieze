@@ -2415,11 +2415,31 @@ if (Object.keys(playerCounts).length === 0) {
   li.textContent = "Plecak jest pusty.";
   $("shopPlayerItems").appendChild(li);
 } else {
-  Object.entries(playerCounts).forEach(([item, count]) => {
-    const li = document.createElement("li");
-    li.textContent = count > 1 ? `${item} x${count}` : item;
-    $("shopPlayerItems").appendChild(li);
-  });
+Object.entries(playerCounts).forEach(([item, count]) => {
+  const li = document.createElement("li");
+  li.textContent = count > 1 ? `${item} x${count}` : item;
+
+  if (shopName === "Kowal" && item === "Stary miecz [Atak+1]") {
+    const sellButton = document.createElement("button");
+    sellButton.textContent = "Sprzedaj za 8 złota";
+
+    sellButton.addEventListener("click", () => {
+      const itemIndex = state.inventory.indexOf("Stary miecz [Atak+1]");
+
+      if (itemIndex !== -1) {
+        state.inventory.splice(itemIndex, 1);
+        state.gold += 8;
+        state.story = "Sprzedajesz Stary miecz [Atak+1] kowalowi za 8 sztuk złota.";
+        render();
+        openShop("Kowal");
+      }
+    });
+
+    li.appendChild(sellButton);
+  }
+
+  $("shopPlayerItems").appendChild(li);
+});
 }
 
   const items = townStock[shopName] || [];
