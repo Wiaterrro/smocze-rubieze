@@ -1344,8 +1344,13 @@ background-repeat: no-repeat;
     <div class="purchase-window" role="dialog" aria-modal="true"
          aria-labelledby="purchaseTitle">
       <h2 id="purchaseTitle">Potwierdź zakup</h2>
-      <p id="purchaseMessage"></p>
-      <div class="purchase-buttons">
+<p id="purchaseMessage"></p>
+
+<label for="purchaseQuantitySlider">Liczba sztuk:</label>
+<input id="purchaseQuantitySlider" type="range" min="1" max="1" value="1">
+<p id="purchaseQuantityText"></p>
+
+<div class="purchase-buttons">
         <button id="purchaseConfirmBtn" type="button">Kupuję</button>
         <button id="purchaseCancelBtn" type="button">Anuluj</button>
       </div>
@@ -2346,21 +2351,54 @@ $("leaveTownBtn").addEventListener("click", leaveTown);
 }
 
 function confirmPurchase(item, shopName) {
-  $("purchaseMessage").textContent =
-    `Czy na pewno chcesz kupić: ${item.name} za ${item.price} złota?`;
+  const slider = $("purchaseQuantitySlider");
+  const quantityText = $("purchaseQuantityText");
+  const confirmButton = $("purchaseConfirmBtn");
 
+  const affordableQuantity = Math.floor(state.gold / item.price);
+  const maxQuantity = Math.min(item.quantity, affordableQuantity);
+
+  if (maxQuantity < 1) {
+    alert("Masz za mało złota na ten przedmiot.");
+    return;
+  }
+
+  slider.min = "1";
+  slider.max = String(maxQuantity);
+  slider.value = "1";
+
+  function updatePurchaseText() {
+    const amount = Number(slider.value);
+    const totalPrice = amount * item.price;
+
+    $("purchaseMessage").textContent =
+      `Czy na pewno chcesz kupić ${amount} szt. przedmiotu „${item.name}” za ${totalPrice} złota?`;
+
+    quantityText.textContent =
+      `${amount} szt. — łącznie ${totalPrice} złota`;
+  }
+
+  updatePurchaseText();
+  slider.oninput = updatePurchaseText;
   $("purchaseModal").hidden = false;
 
-  $("purchaseConfirmBtn").onclick = () => {
-    if (state.gold < item.price) {
+  confirmButton.onclick = () => {
+    const amount = Number(slider.value);
+    const totalPrice = amount * item.price;
+
+    if (state.gold < totalPrice || item.quantity < amount) {
       closePurchaseModal();
-      alert("Masz za mało złota na ten przedmiot.");
+      alert("Nie masz dość złota lub towaru na zakup tej liczby sztuk.");
       return;
     }
 
-    state.gold -= item.price;
-    state.inventory.push(item.name);
-    item.quantity--;
+    state.gold -= totalPrice;
+
+    for (let i = 0; i < amount; i++) {
+      state.inventory.push(item.name);
+    }
+
+    item.quantity -= amount;
 
     if (item.quantity <= 0) {
       townStock[shopName] = townStock[shopName].filter(
