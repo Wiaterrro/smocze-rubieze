@@ -2413,12 +2413,14 @@ const sellItemsBtn = $("sellItemsBtn");
 const shopSellItems = $("shopSellItems");
 
 sellItemsBtn.hidden = shopName !== "Kowal";
-shopSellItems.hidden = true;
-sellItemsBtn.textContent = "Sprzedaj rzeczy";
-shopSellItems.replaceChildren();
+  shopSellItems.hidden = true;
+  $("shopPlayerItems").hidden = false;
+  sellItemsBtn.textContent = "Sprzedaj rzeczy";
+  shopSellItems.replaceChildren();
 
 sellItemsBtn.onclick = () => {
   shopSellItems.hidden = !shopSellItems.hidden;
+  $("shopPlayerItems").hidden = !shopSellItems.hidden;
   sellItemsBtn.textContent = shopSellItems.hidden
     ? "Sprzedaj rzeczy"
     : "Ukryj Sprzedaż";
