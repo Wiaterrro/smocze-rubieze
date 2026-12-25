@@ -1050,10 +1050,10 @@ background-repeat: no-repeat;
 <div id="shopInventory" hidden>
   <div class="shop-layout">
 <div class="shop-window panel">
-  <h3>
-    Twój plecak
-    <button id="sellItemsBtn" type="button" hidden>Sprzedaj rzeczy</button>
-  </h3>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h3>Twój plecak</h3>
+  <button id="sellItemsBtn" type="button" hidden>Sprzedaj rzeczy</button>
+</div>
   <ul id="shopPlayerItems" class="inventory"></ul>
   <ul id="shopSellItems" class="inventory" hidden></ul>
 </div>
@@ -2421,13 +2421,13 @@ sellItemsBtn.onclick = () => {
   shopSellItems.hidden = !shopSellItems.hidden;
   sellItemsBtn.textContent = shopSellItems.hidden
     ? "Sprzedaj rzeczy"
-    : "Ukryj rzeczy do sprzedaży";
+    : "Ukryj Sprzedaż";
 
   shopSellItems.replaceChildren();
 
-  const sellableItems = state.inventory.filter(
-    item => item === "Stary miecz [Atak+1]"
-  );
+  const sellableItems = [...new Set(
+    state.inventory.filter(item => item === "Stary miecz [Atak+1]")
+  )];
 
   if (sellableItems.length === 0) {
     const li = document.createElement("li");
@@ -2437,25 +2437,52 @@ sellItemsBtn.onclick = () => {
   }
 
   sellableItems.forEach(item => {
+    const quantity = state.inventory.filter(entry => entry === item).length;
     const li = document.createElement("li");
-    li.textContent = item;
+    li.textContent = `${item} — masz: ${quantity}`;
 
-    const button = document.createElement("button");
-    button.textContent = "Sprzedaj za 8 złota";
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "1";
+    slider.max = String(quantity);
+    slider.value = "1";
+    slider.disabled = quantity < 2;
 
-    button.onclick = () => {
-      const itemIndex = state.inventory.indexOf(item);
+    const quantityText = document.createElement("span");
+    quantityText.textContent = ` 1 szt. — 8 złota`;
 
-      if (itemIndex !== -1) {
-        state.inventory.splice(itemIndex, 1);
-        state.gold += 8;
-        state.story = `Sprzedajesz ${item} kowalowi za 8 sztuk złota.`;
-        render();
-        openShop("Kowal");
+    slider.addEventListener("input", () => {
+      quantityText.textContent =
+        ` ${slider.value} szt. — ${Number(slider.value) * 8} złota`;
+    });
+
+    const sellButton = document.createElement("button");
+    sellButton.textContent = "Sprzedaj";
+
+    sellButton.onclick = () => {
+      const amount = Number(slider.value);
+      const totalGold = amount * 8;
+
+      if (!confirm(`Czy na pewno sprzedać ${amount} szt. za ${totalGold} złota?`)) {
+        return;
       }
+
+      for (let i = 0; i < amount; i++) {
+        const itemIndex = state.inventory.indexOf(item);
+        if (itemIndex !== -1) state.inventory.splice(itemIndex, 1);
+      }
+
+      state.gold += totalGold;
+      state.story = `Sprzedajesz ${amount} szt. przedmiotu „${item}” za ${totalGold} sztuk złota.`;
+      render();
+      openShop("Kowal");
     };
 
-    li.appendChild(button);
+    li.appendChild(document.createElement("br"));
+    li.appendChild(slider);
+    li.appendChild(quantityText);
+    li.appendChild(document.createElement("br"));
+    li.appendChild(sellButton);
     shopSellItems.appendChild(li);
   });
 };
