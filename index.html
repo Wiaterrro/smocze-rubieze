@@ -2412,7 +2412,7 @@ function openShop(shopName) {
 const sellItemsBtn = $("sellItemsBtn");
 const shopSellItems = $("shopSellItems");
 
-sellItemsBtn.hidden = shopName !== "Kowal";
+  sellItemsBtn.hidden = false;
   shopSellItems.hidden = true;
   $("shopPlayerItems").hidden = false;
   sellItemsBtn.textContent = "Sprzedaj rzeczy";
