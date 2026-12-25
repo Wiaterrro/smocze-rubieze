@@ -2425,9 +2425,18 @@ sellItemsBtn.onclick = () => {
 
   shopSellItems.replaceChildren();
 
-  const sellableItems = [...new Set(
-    state.inventory.filter(item => item === "Stary miecz [Atak+1]")
-  )];
+  const itemsForSale = {
+  "Kowal": ["Stary miecz [Atak+1]"],
+  "Kupiec": [],
+  "Karczmarz": [],
+  "Alchemik": []
+};
+
+const sellableItems = [...new Set(
+  state.inventory.filter(item =>
+    itemsForSale[shopName]?.includes(item)
+  )
+)];
 
   if (sellableItems.length === 0) {
     const li = document.createElement("li");
