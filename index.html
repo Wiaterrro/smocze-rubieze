@@ -3379,9 +3379,13 @@ $("restBtn").addEventListener("click", () => {
 
   const purchaseSlider = $("purchaseQuantitySlider");
   const purchaseQuantityText = $("purchaseQuantityText");
+  const quantityLabel = document.querySelector(
+  'label[for="purchaseQuantitySlider"]'
+  );
 
   if (purchaseSlider) purchaseSlider.hidden = true;
   if (purchaseQuantityText) purchaseQuantityText.hidden = true;
+  if (quantityLabel) quantityLabel.hidden = true;
 
   function updateRestInfo() {
     const hours = Number(slider.value);
@@ -3397,13 +3401,15 @@ $("restBtn").addEventListener("click", () => {
     restInfo.textContent = `${hours} godz. — ${cost} złota`;
   }
 
-  function closeRestOptions() {
-    restOptions.remove();
-    if (purchaseSlider) purchaseSlider.hidden = false;
-    if (purchaseQuantityText) purchaseQuantityText.hidden = false;
-    $("purchaseTitle").textContent = "Potwierdź zakup";
-    $("purchaseConfirmBtn").textContent = "Kupuję";
-  }
+function closeRestOptions() {
+  restOptions.remove();
+  if (purchaseSlider) purchaseSlider.hidden = false;
+  if (purchaseQuantityText) purchaseQuantityText.hidden = false;
+  if (quantityLabel) quantityLabel.hidden = false;
+
+  $("purchaseTitle").textContent = "Potwierdź zakup";
+  $("purchaseConfirmBtn").textContent = "Kupuję";
+}
 
   slider.addEventListener("input", updateRestInfo);
   updateRestInfo();
