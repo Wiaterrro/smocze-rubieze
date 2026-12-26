@@ -997,6 +997,17 @@ background-repeat: no-repeat;
     height: 34px;
   }
 }
+.dungeon-action-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dungeon-action-controls button {
+  min-height: 36px;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -1260,6 +1271,11 @@ background-repeat: no-repeat;
     <button type="button" data-move="left" aria-label="Lewo">◀</button>
     <button type="button" data-move="down" aria-label="Dół">▼</button>
     <button type="button" data-move="right" aria-label="Prawo">▶</button>
+  </div>
+
+  <div class="dungeon-action-controls">
+    <button id="dungeonSpellBtn" type="button">Czary</button>
+    <button id="dungeonPotionBtn" type="button">Wypij miksturę</button>
   </div>
 </div>
     <p class="muted">Poruszaj rycerzem strzałkami na klawiaturze.</p>
@@ -3252,6 +3268,11 @@ function openSpellbook() {
 }
 
 $("spellBtn").addEventListener("click", openSpellbook);
+$("dungeonSpellBtn").addEventListener("click", openSpellbook);
+
+$("dungeonPotionBtn").addEventListener("click", () => {
+  $("fieldPotionBtn").click();
+});
 $("combatSpellBtn").addEventListener("click", openSpellbook);
 
 $("spellCloseBtn").addEventListener("click", () => {
