@@ -2606,7 +2606,7 @@ const sellableItems = [...new Set(
       state.gold += totalGold;
       state.story = `Sprzedajesz ${amount} szt. przedmiotu „${item}” za ${totalGold} sztuk złota.`;
       render();
-      openShop("Kowal");
+      openShop(shopName);
     };
 
     li.appendChild(document.createElement("br"));
