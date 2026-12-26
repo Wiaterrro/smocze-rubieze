@@ -3057,10 +3057,17 @@ if (dungeonCombat) {
 }
     
 function applyDamageToPlayer(amount) {
-  const absorbed = Math.min(state.shield, amount);
+  const hasAmulet = Object.values(state.equipment || {})
+    .includes("Amulet ochrony");
+
+  const incomingDamage = hasAmulet
+    ? Math.ceil(amount * 0.98)
+    : amount;
+
+  const absorbed = Math.min(state.shield, incomingDamage);
   state.shield -= absorbed;
 
-  const hpDamage = amount - absorbed;
+  const hpDamage = incomingDamage - absorbed;
   state.hp = Math.max(0, state.hp - hpDamage);
 }
     
