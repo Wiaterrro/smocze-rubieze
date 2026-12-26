@@ -3251,38 +3251,108 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
 });
 
 $("restBtn").addEventListener("click", () => {
-  if (state.gold < 20) {
-    state.story = "Nie masz dość złota na odpoczynek w karczmie. Potrzebujesz 20 sztuk złota.";
+  const maxHours = Math.min(12, Math.floor(state.gold / 20));
+
+  if (maxHours < 1) {
+    state.story = "Nie masz dość złota na odpoczynek. Potrzebujesz 20 sztuk złota za godzinę.";
     render();
     return;
   }
 
-  $("purchaseTitle").textContent = "Potwierdź odpoczynek";
-  $("purchaseMessage").textContent =
-  "Czy chcesz odpocząć? Koszt: 20 sztuk złota. Odzyskasz 10–20 HP i 8 MP.";
+  $("purchaseTitle").textContent = "Odpoczynek w karczmie";
   $("purchaseConfirmBtn").textContent = "Odpoczywam";
+
+  const restOptions = document.createElement("div");
+  restOptions.id = "restOptions";
+
+  const label = document.createElement("label");
+  label.htmlFor = "restHoursSlider";
+  label.textContent = "Liczba godzin odpoczynku:";
+
+  const slider = document.createElement("input");
+  slider.id = "restHoursSlider";
+  slider.type = "range";
+  slider.min = "1";
+  slider.max = String(maxHours);
+  slider.value = "1";
+
+  const restInfo = document.createElement("p");
+  restInfo.id = "restInfo";
+
+  restOptions.append(label, slider, restInfo);
+  $("purchaseMessage").after(restOptions);
+
+  const purchaseSlider = $("purchaseQuantitySlider");
+  const purchaseQuantityText = $("purchaseQuantityText");
+
+  if (purchaseSlider) purchaseSlider.hidden = true;
+  if (purchaseQuantityText) purchaseQuantityText.hidden = true;
+
+  function updateRestInfo() {
+    const hours = Number(slider.value);
+    const cost = hours * 20;
+    const minHp = hours * 10;
+    const maxHp = hours * 20;
+    const mana = hours * 8;
+
+    $("purchaseMessage").textContent =
+      `Czy chcesz odpocząć przez ${hours} godz.? Koszt: ${cost} złota. ` +
+      `Odzyskasz do ${minHp}–${maxHp} HP i do ${mana} many, nie więcej niż pozwalają Twoje maksymalne wartości.`;
+
+    restInfo.textContent = `${hours} godz. — ${cost} złota`;
+  }
+
+  function closeRestOptions() {
+    restOptions.remove();
+    if (purchaseSlider) purchaseSlider.hidden = false;
+    if (purchaseQuantityText) purchaseQuantityText.hidden = false;
+    $("purchaseTitle").textContent = "Potwierdź zakup";
+    $("purchaseConfirmBtn").textContent = "Kupuję";
+  }
+
+  slider.addEventListener("input", updateRestInfo);
+  updateRestInfo();
+
   $("purchaseModal").hidden = false;
 
   $("purchaseConfirmBtn").onclick = () => {
-    const oldHp = state.hp;
-    const healed = Math.floor(Math.random() * 11) + 10;
+    const hours = Number(slider.value);
+    const cost = hours * 20;
 
-state.gold -= 20;
-state.hp = clamp(state.hp + healed, 0, state.maxHp);
-state.mana = clamp(state.mana + 8, 0, state.maxMana);
-state.story =
-  `Płacisz 20 sztuk złota i odpoczywasz w karczmie. Odzyskujesz ${state.hp - oldHp} Punktów Życia oraz 8 puntów many`;
+    if (state.gold < cost) {
+      closePurchaseModal();
+      closeRestOptions();
+      alert("Masz za mało złota na taki odpoczynek.");
+      return;
+    }
+
+    const oldHp = state.hp;
+    const oldMana = state.mana;
+    let totalHealing = 0;
+
+    for (let i = 0; i < hours; i++) {
+      totalHealing += Math.floor(Math.random() * 11) + 10;
+    }
+
+    state.gold -= cost;
+    state.hp = clamp(state.hp + totalHealing, 0, state.maxHp);
+    state.mana = clamp(state.mana + hours * 8, 0, state.maxMana);
+
+    const healedHp = state.hp - oldHp;
+    const restoredMana = state.mana - oldMana;
+
+    state.story =
+      `Płacisz ${cost} sztuk złota i odpoczywasz ${hours} godz. ` +
+      `Odzyskujesz ${healedHp} HP oraz ${restoredMana} many.`;
 
     closePurchaseModal();
-    $("purchaseTitle").textContent = "Potwierdź zakup";
-    $("purchaseConfirmBtn").textContent = "Kupuję";
+    closeRestOptions();
     render();
   };
 
   $("purchaseCancelBtn").onclick = () => {
     closePurchaseModal();
-    $("purchaseTitle").textContent = "Potwierdź zakup";
-    $("purchaseConfirmBtn").textContent = "Kupuję";
+    closeRestOptions();
   };
 });
 
