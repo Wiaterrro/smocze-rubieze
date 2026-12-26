@@ -1610,7 +1610,7 @@ function renderEquipment() {
       : emptySlotImages[slot];
 
     icon.alt = item || `Pusty slot: ${equipmentSlots[slot].label}`;
-    itemLabel.textContent = item || "";
+    itemLabel.textContent = "";
 
     button.title = item
       ? `${equipmentSlots[slot].label}: ${item}`
