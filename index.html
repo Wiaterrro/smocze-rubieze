@@ -1823,9 +1823,11 @@ let dungeonEncounterKey = null;
 let dungeonPlayer = { x: 0, y: 0 };
 let dungeonCooldown = false;
 let dungeonWalls = new Set();
-let dungeonKeyCell = null;
+let dungeonKeyCells = new Set();
+let dungeonFoundKeys = new Set();
+let dungeonRoomCells = new Set();
+let dungeonPortalCell = null;
 let dungeonDoorCell = null;
-let dungeonRoomCell = null;
 let dungeonHasKey = false;
 
 function openDungeon() {
@@ -1834,10 +1836,7 @@ function openDungeon() {
     return;
   }
 
-  const size = 10;
-  const start = "1,1";
-
-  dungeonVisited = new Set([start]);
+  dungeonVisited = new Set(["1,1"]);
   dungeonPlayer = { x: 1, y: 1 };
   dungeonRocks = new Set();
   dungeonWalls = new Set();
@@ -1845,19 +1844,20 @@ function openDungeon() {
   dungeonMonsters = new Map();
   dungeonDefeated = new Set();
   dungeonEncounterKey = null;
-  dungeonKeyCell = null;
+  dungeonKeyCells = new Set();
+  dungeonFoundKeys = new Set();
+  dungeonRoomCells = new Set();
+  dungeonPortalCell = null;
   dungeonDoorCell = null;
-  dungeonRoomCell = null;
   dungeonHasKey = false;
 
-  // Na początku wszystkie pola są ścianami.
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
       dungeonWalls.add(`${x},${y}`);
     }
   }
 
-  // Tworzy kręty labirynt z korytarzy.
+  const start = "1,1";
   const stack = [{ x: 1, y: 1 }];
   const visitedNodes = new Set([start]);
   dungeonWalls.delete(start);
@@ -1889,66 +1889,87 @@ function openDungeon() {
     stack.push(next);
   }
 
-  // Wybiera korytarz między dwiema częściami labiryntu na drzwi.
+  function getReachable(blockedDoor) {
+    const found = new Set([start]);
+    const queue = [start];
+
+    while (queue.length) {
+      const [x, y] = queue.shift().split(",").map(Number);
+
+      for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+        const next = `${x + dx},${y + dy}`;
+
+        if (
+          x + dx >= 0 && x + dx < 10 &&
+          y + dy >= 0 && y + dy < 10 &&
+          next !== blockedDoor &&
+          !dungeonWalls.has(next) &&
+          !found.has(next)
+        ) {
+          found.add(next);
+          queue.push(next);
+        }
+      }
+    }
+
+    return found;
+  }
+
   const doorOptions = [];
+
   for (let y = 1; y < 10; y += 2) {
     for (let x = 1; x < 10; x += 2) {
       if (x + 2 < 10 && !dungeonWalls.has(`${x + 1},${y}`)) {
-        doorOptions.push({
-          door: `${x + 1},${y}`,
-          room: `${x + 2},${y}`
-        });
+        doorOptions.push(`${x + 1},${y}`);
       }
       if (y + 2 < 10 && !dungeonWalls.has(`${x},${y + 1}`)) {
-        doorOptions.push({
-          door: `${x},${y + 1}`,
-          room: `${x},${y + 2}`
-        });
+        doorOptions.push(`${x},${y + 1}`);
       }
     }
   }
 
-  const chosenDoor = doorOptions[
-    Math.floor(Math.random() * doorOptions.length)
-  ];
-  dungeonDoorCell = chosenDoor.door;
-  dungeonRoomCell = chosenDoor.room;
+  const validDoors = doorOptions.filter(door => {
+    const reachable = getReachable(door);
+    const otherSide = [...visitedNodes].filter(key => !reachable.has(key));
+    return reachable.size >= 3 && otherSide.length >= 3;
+  });
+
+  dungeonDoorCell =
+    validDoors[Math.floor(Math.random() * validDoors.length)];
+
+  const startSide = getReachable(dungeonDoorCell);
+  const farSide = [...visitedNodes].filter(key => !startSide.has(key));
   dungeonWalls.add(dungeonDoorCell);
 
-  // Znajduje pola dostępne przed drzwiami i losuje tam klucz.
-  const reachable = new Set([start]);
-  const queue = [start];
+  const shuffledStartSide = [...startSide]
+    .filter(key => key !== start)
+    .sort(() => Math.random() - 0.5);
 
-  while (queue.length) {
-    const key = queue.shift();
-    const [x, y] = key.split(",").map(Number);
-
-    for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
-      const nx = x + dx;
-      const ny = y + dy;
-      const nextKey = `${nx},${ny}`;
-
-      if (
-        nx >= 0 && nx < 10 && ny >= 0 && ny < 10 &&
-        !dungeonWalls.has(nextKey) && !reachable.has(nextKey)
-      ) {
-        reachable.add(nextKey);
-        queue.push(nextKey);
-      }
-    }
+  const keyCount = Math.random() < 0.5 ? 1 : 2;
+  for (let i = 0; i < keyCount; i++) {
+    dungeonKeyCells.add(shuffledStartSide[i]);
   }
 
-  const keyOptions = [...reachable].filter(key => key !== start);
-  dungeonKeyCell = keyOptions[Math.floor(Math.random() * keyOptions.length)];
+  const roomOptions = farSide.sort(() => Math.random() - 0.5);
+  const roomCount = Math.min(3, roomOptions.length);
 
-  // Złoto i potwory pojawiają się tylko na dostępnych korytarzach.
-  const freeCells = [...visitedNodes].filter(
-    key => key !== start &&
-      key !== dungeonKeyCell &&
-      key !== dungeonRoomCell
-  );
+  for (let i = 0; i < roomCount; i++) {
+    dungeonRoomCells.add(roomOptions[i]);
+  }
 
-  freeCells.sort(() => Math.random() - 0.5);
+  const rooms = [...dungeonRoomCells];
+  dungeonPortalCell = rooms[Math.floor(Math.random() * rooms.length)];
+
+  const occupied = new Set([
+    start,
+    dungeonDoorCell,
+    ...dungeonKeyCells,
+    ...dungeonRoomCells
+  ]);
+
+  const freeCells = [...visitedNodes]
+    .filter(key => !occupied.has(key))
+    .sort(() => Math.random() - 0.5);
 
   for (let i = 0; i < 5 && freeCells.length; i++) {
     dungeonGold.set(freeCells.pop(), 5);
@@ -1964,6 +1985,7 @@ function openDungeon() {
   $("dungeonModal").hidden = false;
   renderDungeon();
 }
+
 
 function renderDungeon() {
   const grid = $("dungeonGrid");
@@ -1986,10 +2008,12 @@ if (isPlayer) {
   cell.textContent = "？";
 } else if (key === dungeonDoorCell) {
   cell.textContent = dungeonHasKey ? "🚪" : "🔒";
-} else if (key === dungeonKeyCell && !dungeonHasKey) {
+} else if (dungeonKeyCells.has(key) && !dungeonFoundKeys.has(key)) {
   cell.textContent = "🗝️";
-} else if (key === dungeonRoomCell) {
+} else if (key === dungeonPortalCell) {
   cell.textContent = "🌀";
+} else if (dungeonRoomCells.has(key)) {
+  cell.textContent = "🏠";
 } else if (dungeonGold.has(key)) {
   cell.textContent = "💰";
 } else if (dungeonMonsters.has(key)) {
@@ -2007,8 +2031,8 @@ if (isPlayer) {
   }
 
   $("dungeonProgress").textContent = dungeonHasKey
-  ? "Masz klucz — znajdź drzwi i teleport."
-  : "Znajdź klucz, aby otworzyć drzwi.";
+  ? "Drzwi otwarte — znajdź portal 🌀."
+  : `Znajdź klucze: ${dungeonFoundKeys.size}/${dungeonKeyCells.size}.`;
 }
 
 function finishDungeon() {
@@ -2074,18 +2098,20 @@ function moveDungeon(dx, dy) {
   dungeonPlayer = { x, y };
   dungeonVisited.add(key);
 
-  // Podniesienie klucza i otwarcie drzwi.
-  if (key === dungeonKeyCell && !dungeonHasKey) {
+  if (dungeonKeyCells.has(key) && !dungeonFoundKeys.has(key)) {
+  dungeonFoundKeys.add(key);
+
+  if (dungeonFoundKeys.size === dungeonKeyCells.size) {
     dungeonHasKey = true;
     dungeonWalls.delete(dungeonDoorCell);
   }
+}
 
-  // Portal w pokoju kończy poziom lochu.
-  if (key === dungeonRoomCell) {
-    renderDungeon();
-    finishDungeon();
-    return;
-  }
+if (key === dungeonPortalCell) {
+  renderDungeon();
+  finishDungeon();
+  return;
+}
 
   if (dungeonGold.has(key)) {
     state.gold += dungeonGold.get(key);
