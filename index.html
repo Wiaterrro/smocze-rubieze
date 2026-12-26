@@ -1941,15 +1941,6 @@ function openDungeon() {
   const keyOptions = [...reachable].filter(key => key !== start);
   dungeonKeyCell = keyOptions[Math.floor(Math.random() * keyOptions.length)];
 
-  // 12 skał umieszczonych w ścianach labiryntu.
-  const rockOptions = [...dungeonWalls].filter(
-    key => key !== dungeonDoorCell
-  );
-  for (let i = 0; i < 12 && rockOptions.length; i++) {
-    const index = Math.floor(Math.random() * rockOptions.length);
-    dungeonRocks.add(rockOptions.splice(index, 1)[0]);
-  }
-
   // Złoto i potwory pojawiają się tylko na dostępnych korytarzach.
   const freeCells = [...visitedNodes].filter(
     key => key !== start &&
@@ -1999,8 +1990,6 @@ if (isPlayer) {
   cell.textContent = "🗝️";
 } else if (key === dungeonRoomCell) {
   cell.textContent = "🌀";
-} else if (dungeonRocks.has(key)) {
-  cell.textContent = "🪨";
 } else if (dungeonGold.has(key)) {
   cell.textContent = "💰";
 } else if (dungeonMonsters.has(key)) {
@@ -2069,26 +2058,41 @@ function moveDungeon(dx, dy) {
 
   const key = `${x},${y}`;
 
-  // Skała zostaje odkryta, ale rycerz przez nią nie przejdzie.
-  if (dungeonRocks.has(key)) {
+  // Mur blokuje ruch. Po zdobyciu klucza drzwi stają się przejściem.
+  if (dungeonWalls.has(key)) {
     dungeonVisited.add(key);
     renderDungeon();
+
     $("dungeonProgress").textContent =
-      `Odkryte pola: ${dungeonVisited.size} / 100 — tam jest skała!`;
+      key === dungeonDoorCell && !dungeonHasKey
+        ? "Drzwi są zamknięte — znajdź klucz."
+        : "Tam jest mur.";
+
     return;
   }
 
   dungeonPlayer = { x, y };
   dungeonVisited.add(key);
 
-  // Podniesienie kupki złota.
+  // Podniesienie klucza i otwarcie drzwi.
+  if (key === dungeonKeyCell && !dungeonHasKey) {
+    dungeonHasKey = true;
+    dungeonWalls.delete(dungeonDoorCell);
+  }
+
+  // Portal w pokoju kończy poziom lochu.
+  if (key === dungeonRoomCell) {
+    renderDungeon();
+    finishDungeon();
+    return;
+  }
+
   if (dungeonGold.has(key)) {
     state.gold += dungeonGold.get(key);
     dungeonGold.delete(key);
     save();
   }
 
-  // Wejście na pole potwora uruchamia istniejącą walkę.
   if (dungeonMonsters.has(key)) {
     const monsterName = dungeonMonsters.get(key);
     dungeonMonsters.delete(key);
