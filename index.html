@@ -1094,7 +1094,9 @@ background-repeat: no-repeat;
   <span id="currentLocationLabel" style="font-size: 0.75em; color: var(--muted);"></span>
 </h2>
         <div id="townPanel" hidden>
-          
+<audio id="townMusic" loop preload="auto">
+  <source src="music/music-osada.mp3" type="audio/mpeg">
+</audio>
   <p id="townMessage">Witaj w spokojnej osadzie. Dokąd chcesz się udać?</p>
 <div id="shopInventory" hidden>
   <div class="shop-layout">
@@ -2381,11 +2383,20 @@ function enterTown() {
   $("story").hidden = true;
   $("adventureActions").hidden = true;
   $("townPanel").hidden = false;
+  const music = $("townMusic");
+  music.volume = 0.3;
+  music.play().catch(error => {
+  console.log("Nie udało się uruchomić muzyki:", error);
+});
   $("townMessage").textContent =
     "Witaj w spokojnej osadzie. Wybierz, kogo chcesz odwiedzić.";
 }
 
 function leaveTown() {
+  const music = $("townMusic");
+  music.pause();
+  music.currentTime = 0;
+
   $("exploreBtn").hidden = false;
   $("townPanel").hidden = true;
   $("shopInventory").hidden = true;
