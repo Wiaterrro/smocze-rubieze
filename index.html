@@ -3348,7 +3348,14 @@ const adventure = adventures.find(item => {
   roll -= item.chance;
   return roll < 0;
 });
-  let result = adventure.text;
+
+if (!adventure) {
+  state.story = "Tym razem podczas wyprawy nic się nie wydarzyło.";
+  render();
+  return;
+}
+
+let result = adventure.text;
   if (adventure.reward === "goblin") {
   startCombat("Goblin", 18);
   return;
