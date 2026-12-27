@@ -1336,6 +1336,12 @@ background-repeat: no-repeat;
     class="spellbook-spell"
     type="button"
   >Solidna Tarcza</button>
+  <button
+    id="berserkSpellBtn"
+    class="spellbook-spell"
+    type="button"
+    title="Zużywasz 50 many i zyskujesz 15% obrażeń na 2 tury"
+>Berserk</button>
 </div>
   </div>
 </div>
@@ -2858,8 +2864,8 @@ let isDefending = false;
 let escapeUsed = false;
 
 const monsterStats = {
-  "Goblin":       { hp: 18, xp: 25, gold: 8,  drop: "Tkanina",          chance: 0.10 },
-  "Pająk":        { hp: 10, xp: 10, gold: 3,  drop: "Jedwab pająka",   chance: 0.10 },
+  "Goblin":       { hp: 18, xp: 25, gold: 8,  drop: "Tkanina",         chance: 0.10 },
+  "Pająk":        { hp: 10, xp: 8, gold: 3,  drop: "Jedwab pająka",    chance: 0.10 },
   "Wilk":         { hp: 16, xp: 18, gold: 6,  drop: "Kieł wilka",      chance: 0.10 },
   "Pszczoła":     { hp: 8,  xp: 12, gold: 2,  drop: "Nektar",          chance: 0.10 },
   "Ghoul":        { hp: 30, xp: 40, gold: 12, drop: "Krew ghoula",     chance: 0.10 },
@@ -2871,7 +2877,7 @@ const monsterStats = {
   "Minotaur":     { hp: 50, xp: 7, gold: 25, drop: null, chance: 0 },
   "Wampir":       { hp: 40, xp: 6, gold: 22, drop: null, chance: 0 },
   "Szkielet":     { hp: 18, xp: 2, gold: 7,  drop: null, chance: 0 },
-  "Zombi":       { hp: 22, xp: 2, gold: 6,  drop: null, chance: 0 },
+  "Zombi":        { hp: 22, xp: 2, gold: 6,  drop: null, chance: 0 },
   "Duch":         { hp: 20, xp: 3, gold: 8,  drop: null, chance: 0 },
   "Ghast":        { hp: 35, xp: 5, gold: 18, drop: null, chance: 0 },
   "Harpia":       { hp: 28, xp: 4, gold: 12, drop: null, chance: 0 },
@@ -3187,7 +3193,7 @@ $("attackBtn").onclick = () => {
   throwAttackDie();
 };
 
-  function resolveAttack() {
+function resolveAttack() {
   if (!combatActive) return;
 
   const roll = pendingAttackRoll ?? rollK6();
@@ -3195,7 +3201,13 @@ $("attackBtn").onclick = () => {
   if (state.shieldCooldown > 0) state.shieldCooldown--;
 
   const bonus = getWeaponAttackBonus();
-  const damage = roll + bonus;
+  const baseDamage = roll + bonus;
+  const berserkActive = berserkRollsLeft > 0;
+  const damage = berserkActive
+  ? Math.floor(baseDamage * 1.15)
+  : baseDamage;
+
+if (berserkActive) berserkRollsLeft--;
 
   goblinHp = Math.max(0, goblinHp - damage);
 
@@ -3204,7 +3216,9 @@ const enemyNameForMessage =
     ? "pszczole"
     : `${enemyName.toLowerCase()}owi`;
       
-  const playerMessage = bonus > 0
+  const playerMessage = berserkActive
+    ? `Ty rzucasz K6: ${roll}. Berserk wzmacnia atak o 15% — zadajesz ${enemyNameForMessage} ${damage} obrażeń.`
+    : bonus > 0
     ? `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
     : `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${damage} obrażeń.`;
 
@@ -3265,8 +3279,8 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   }
 
   $("diceLog").textContent =
-    "Nie udaje Ci się uciec! Goblin wykorzystuje okazję do ataku.";
-  goblinTurn("Próbujesz uciec, ale goblin Cię dogania.");
+    "Nie udaje Ci się uciec! ${enemyName} wykorzystuje okazję do ataku.";
+  goblinTurn("Próbujesz uciec, ale ${enemyName} Cię dogania.");
 };
   $("potionBtn").onclick = () => {
   if (!combatActive || state.hp >= state.maxHp) return;
@@ -3565,6 +3579,7 @@ $("healSpellBtn").addEventListener("click", () => {
   render();
   updateCombatDisplay();
 });
+    
     $("shieldSpellBtn").addEventListener("click", () => {
   if (!combatActive) {
     alert("Ten czar można rzucić tylko podczas walki.");
@@ -3585,6 +3600,31 @@ $("healSpellBtn").addEventListener("click", () => {
     alert("Masz już pełną tarczę.");
     return;
   }
+      
+$("berserkSpellBtn").addEventListener("click", () => {
+  if (!combatActive) {
+    alert("Ten czar można rzucić tylko podczas walki.");
+    return;
+  }
+
+  if (berserkRollsLeft > 0) {
+    alert("Berserk już działa.");
+    return;
+  }
+
+  if (state.mana < 50) {
+    alert("Nie masz wystarczająco many. Czar kosztuje 50 many.");
+    return;
+  }
+
+  state.mana -= 20;
+  berserkRollsLeft = 3;
+  state.story = "Rzucasz „Berserk”. Twoje obrażenia wzrastają o 15% przez 3 rzuty kostką.";
+
+  $("spellModal").hidden = true;
+  render();
+  updateCombatDisplay();
+});
 
 const gained = Math.floor(Math.random() * 6) + 5;
 const actualGain = Math.min(gained, state.maxShield - state.shield);
