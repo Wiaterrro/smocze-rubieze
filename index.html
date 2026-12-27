@@ -793,6 +793,9 @@ background-repeat: no-repeat;
 #shieldSpellBtn {
   transform: translate(-45px, 40px);
 }
+#berserkSpellBtn {
+  transform: translate(40px, 40px);
+}
 .fill.shield {
   background-color: #f1c40f;
 }
@@ -2891,7 +2894,7 @@ const monsterStats = {
   "Smok Czerwony":{ hp: 80, xp: 5, gold: 60, drop: null, chance: 0 },
   "Smok Zielony": { hp: 75, xp: 4, gold: 55, drop: null, chance: 0 }
 };
-
+let berserkRollsLeft = 0;
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 function throwAttackDie() {
@@ -2950,6 +2953,7 @@ function startCombat(name = "Goblin", hp = null) {
   enemyPoisonTurns = 0;
 
   isDefending = false;
+  berserkRollsLeft = 0;
   combatActive = true;
   $("exploreBtn").disabled = true;
   $("fieldPotionBtn").disabled = true;
@@ -3279,9 +3283,10 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   }
 
   $("diceLog").textContent =
-    "Nie udaje Ci się uciec! ${enemyName} wykorzystuje okazję do ataku.";
+  `Nie udaje Ci się uciec! ${enemyName} wykorzystuje okazję do ataku.`;
   goblinTurn("Próbujesz uciec, ale ${enemyName} Cię dogania.");
 };
+    
   $("potionBtn").onclick = () => {
   if (!combatActive || state.hp >= state.maxHp) return;
 
