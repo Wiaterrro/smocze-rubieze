@@ -3315,13 +3315,13 @@ $("exploreBtn").addEventListener("click", () => {
   $("diceLog").textContent = "";
       
 const locationMonsters = {
-  "Polana": ["Pająk", "Wilk", "Pszczoła"],
-  "Krań": ["Goblin"],
-  "Bagna": ["Ghoul", "Wąż", "Golem", "Ork", "Trol", "Minotaur",
-    "Wampir", "Szkielet", "Zombi", "Duch", "Ghast",
-    "Harpia", "Wilkołak", "Niedźwiedź", "Gargulec",
-    "Behemot", "Dżin", "Mumia", "Demon",
-    "Smok Czerwony", "Smok Zielony"]
+  "Polana": ["Pająk", "Wilk", "Pszczoła", "Wąż"],
+  "Krań": ["Dżin", "Harpia"],
+  "Rzeka Dusz": ["Goblin", "Szkielet", "Zombi", "Duch"],
+  "Puszcza": ["Goblin", "Niedźwiedź"],
+  "Zaklęty Las": ["Ork", "Trol", "Minotaur", "Wampir", "Wilkołak"],
+  "Bagna": ["Ghoul", "Gargulec", "Mumia"] 
+  //"Góry Popiołu": ["Golem", "Ghast", "Behemot", "Smok Czerwony", "Smok Zielony", "Demon"]           
 };
 
 const availableMonsters = locationMonsters[state.currentLocation] || [];
