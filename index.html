@@ -3612,34 +3612,6 @@ $("healSpellBtn").addEventListener("click", () => {
     alert("Masz już pełną tarczę.");
     return;
   }
-      
-  document.addEventListener("click", event => {
-  if (!event.target.closest("#berserkSpellBtn")) return;
-    alert("Kliknięcie Berserka odebrane");
-
-  if (!combatActive) {
-    alert("Ten czar można rzucić tylko podczas walki.");
-    return;
-  }
-
-  if (berserkRollsLeft > 0) {
-    alert("Berserk już działa.");
-    return;
-  }
-
-  if (state.mana < 50) {
-    alert("Nie masz wystarczająco many. Czar kosztuje 50 many.");
-    return;
-  }
-
-  state.mana -= 50;
-  berserkRollsLeft = 3;
-  state.story = "Rzucasz „Berserk”. Twoje obrażenia wzrastają o 15% przez 3 rzuty kostką.";
-
-  $("spellModal").hidden = true;
-  render();
-  updateCombatDisplay();
-});
 
 const gained = Math.floor(Math.random() * 6) + 5;
 const actualGain = Math.min(gained, state.maxShield - state.shield);
@@ -3663,6 +3635,33 @@ $("combatHeroShieldBar").style.width =
 
 $("spellModal").hidden = true;
 render();
+});
+    
+document.addEventListener("click", event => {
+  if (!event.target.closest("#berserkSpellBtn")) return;
+
+  if (!combatActive) {
+    alert("Ten czar można rzucić tylko podczas walki.");
+    return;
+  }
+
+  if (berserkRollsLeft > 0) {
+    alert("Berserk już działa.");
+    return;
+  }
+
+  if (state.mana < 50) {
+    alert("Nie masz wystarczająco many. Czar kosztuje 50 many.");
+    return;
+  }
+
+  state.mana -= 50;
+  berserkRollsLeft = 3;
+  state.story = "Rzucasz „Berserk”. Twoje obrażenia wzrastają o 15% przez 3 rzuty kostką.";
+
+  $("spellModal").hidden = true;
+  render();
+  updateCombatDisplay();
 });
 
 $("resetBtn").addEventListener("click", () => {
