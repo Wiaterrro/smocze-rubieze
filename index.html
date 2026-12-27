@@ -3615,6 +3615,7 @@ $("healSpellBtn").addEventListener("click", () => {
       
   document.addEventListener("click", event => {
   if (!event.target.closest("#berserkSpellBtn")) return;
+    alert("Kliknięcie Berserka odebrane");
 
   if (!combatActive) {
     alert("Ten czar można rzucić tylko podczas walki.");
