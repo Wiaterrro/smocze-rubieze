@@ -1030,6 +1030,36 @@ background-repeat: no-repeat;
   min-height: 36px;
   cursor: pointer;
 }
+.spellbook-spell {
+  position: relative;
+}
+
+.spellbook-spell::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #222;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.spellbook-spell:hover::after,
+.spellbook-spell:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
 </style>
 </head>
 <body>
@@ -1330,23 +1360,14 @@ background-repeat: no-repeat;
     alt="Księga czarów"
   >
 
-  <button
-    id="healSpellBtn"
-    class="spellbook-spell"
-    type="button"
-    title="Zużywasz 8 many, leczysz się za 15 HP"
-  >Leczenie</button>
-  <button
-    id="shieldSpellBtn"
-    class="spellbook-spell"
-    type="button"
-  >Solidna Tarcza</button>
-  <button
-    id="berserkSpellBtn"
-    class="spellbook-spell"
-    type="button"
-    title="Zużywasz 50 many i zyskujesz 15% obrażeń na 2 tury"
->Berserk</button>
+<button id="healSpellBtn" class="spellbook-spell" type="button"
+  data-tooltip="Koszt: 8 many. Leczy 15 HP.">Leczenie</button>
+
+<button id="shieldSpellBtn" class="spellbook-spell" type="button"
+  data-tooltip="Koszt: 20 many. Zyskujesz 5–10 punktów tarczy. Można rzucić ponownie po 2 rzutach kostką.">Solidna Tarcza</button>
+
+<button id="berserkSpellBtn" class="spellbook-spell" type="button"
+  data-tooltip="Koszt: 50 many. Zwiększa obrażenia o 15% na 2 tury.">Berserk</button>
     </div>
   </div>
 </div>
