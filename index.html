@@ -3314,24 +3314,43 @@ $("exploreBtn").addEventListener("click", () => {
   $("diceLog").textContent = "";
       
 const locationMonsters = {
-  "Polana": ["Pająk", "Wilk", "Pszczoła", "Wąż"],
-  "Krań": ["Dżin", "Harpia", "Minotaur"],
-  "Rzeka Dusz": ["Goblin", "Szkielet", "Zombi", "Duch"],
-  "Puszcza": ["Goblin", "Niedźwiedź", "Wilk", "Pszczoła"],
-  "Zaklęty Las": ["Ork", "Trol", "Minotaur", "Wampir", "Wilkołak"],
-  "Bagna": ["Ghoul", "Gargulec", "Mumia"] 
-  //"Góry Popiołu": ["Golem", "Ghast", "Behemot", "Smok Czerwony", "Smok Zielony", "Demon"]           
+  "Polana": {
+    "Pająk": 35, "Wąż": 25, "Pszczoła": 25, "Wilk": 15
+  },
+  "Krań": {
+    "Dżin": 60, "Harpia": 40
+  },
+  "Bagna": {
+    "Ghoul": 45, "Gargulec": 35, "Mumia": 20
+  },
+  "Rzeka Dusz": {
+    "Goblin": 40, "Szkielet": 25, "Zombi": 20, "Duch": 15
+  },
+  "Puszcza": {
+    "Goblin": 30, "Niedźwiedź": 30, "Wilk": 30, "Pszczoła": 10
+  },
+  "Zaklęty Las": {
+    "Trol": 30, "Ork": 25, "Minotaur": 20, "Wampir": 15, "Wilkołak": 10
+  }
+  //"Góry Popiołu": ["Golem", "Ghast", "Behemot", "Smok Czerwony", "Smok Zielony", "Demon"]
+  // tutaj sa potwory w nowej lokalizacji, zrob ja
 };
 
-const availableMonsters = locationMonsters[state.currentLocation] || [];
+// Potwór może pojawić się podczas wyprawy.
+const monsterChances = locationMonsters[state.currentLocation];
 
-// Potwór może pojawić się podczas wyprawy w lokacji, do której pasuje.
-if (availableMonsters.length > 0 && Math.random() < 0.20) {
-  const monster =
-    availableMonsters[Math.floor(Math.random() * availableMonsters.length)];
+if (monsterChances && Math.random() < 0.20) {
+  const roll = Math.random() * 100;
+  let total = 0;
 
-  startCombat(monster, monsterStats[monster].hp);
-  return;
+  for (const [monster, chance] of Object.entries(monsterChances)) {
+    total += chance;
+
+    if (roll < total) {
+      startCombat(monster, monsterStats[monster].hp);
+      return;
+    }
+  }
 }
   if (Math.random() < 0.10) {
   state.story = "Po drodze dostrzegasz spokojną osadę.";
