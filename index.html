@@ -3111,7 +3111,7 @@ function goblinTurn(playerMessage = "") {
     applyDamageToPlayer(2);
     enemyPoisonTurns--;
 
-    poisonMessage = "\nTrucizna zadaje Ci 2 obrażenia.";
+    poisonMessage = `\nTrucizna zadaje Ci ${enemyPoisonDamage} obrażenia.`;
 
     if (enemyPoisonTurns === 0) {
       poisonMessage += " Zatrucie ustępuje.";
@@ -3129,10 +3129,11 @@ function goblinTurn(playerMessage = "") {
   }
 
   // Pszczoła rzuca K3. Pozostałe potwory rzucają K6.
-  const dieSize = enemyName === "Pszczoła" ? 3 : 6;
-  const roll = enemyName === "Pszczoła"
-    ? Math.floor(Math.random() * 3) + 1
-    : rollK6();
+  const usesK3 = enemyName === "Pszczoła" || enemyName === "Wąż";
+  const dieSize = usesK3 ? 3 : 6;
+  const roll = usesK3
+  ? Math.floor(Math.random() * 3) + 1
+  : rollK6();
 
   let clawDamage = 0;
 
@@ -3164,16 +3165,16 @@ if (isDefending) {
   applyDamageToPlayer(damage);
   isDefending = false;
 
-  // Pszczoła zatruwa tylko wtedy, gdy wyrzuci 3.
-  // Zatrucie zacznie zadawać obrażenia od następnej tury.
-  if (
-    enemyName === "Pszczoła" &&
-    roll === 3 &&
-    enemyPoisonTurns === 0
-  ) {
-    enemyPoisonTurns = 2;
-    enemyMessage += "\nPszczoła zatruwa Cię na 2 tury. Trucizna zada po 2 HP na turę.";
-  }
+  // Pszczoła zatruwa za 2 obrażenia, Wąż za 4; oba tylko przy rzucie 3.
+if (
+  (enemyName === "Pszczoła" || enemyName === "Wąż") &&
+  roll === 3 &&
+  enemyPoisonTurns === 0
+) {
+  enemyPoisonDamage = enemyName === "Wąż" ? 4 : 2;
+  enemyPoisonTurns = 2;
+  enemyMessage += `\n${enemyName} zatruwa Cię na 2 tury. Trucizna zada po ${enemyPoisonDamage} obrażenia na turę.`;
+}
 
   $("diceLog").textContent =
     `${playerMessage}${playerMessage ? "\n" : ""}${enemyMessage}${poisonMessage}`;
