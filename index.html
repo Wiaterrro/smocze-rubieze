@@ -1550,7 +1550,18 @@ state.inventory.forEach(item => {
 
 Object.entries(itemCounts).forEach(([item, count]) => {
   const li = document.createElement("li");
-  li.textContent = count > 1 ? `${item} x${count}` : item;
+  const displayName = item.replace(/\s*\[Atak\+\d+\]/, "");
+li.textContent = count > 1
+  ? `${displayName} x${count}`
+  : displayName;
+
+if (item.includes("[Atak+1]")) {
+  li.title = "Atak +1";
+} else if (item.includes("[Atak+2]")) {
+  li.title = "Atak +2";
+} else if (item === "Amulet ochrony") {
+  li.title = "Obrona +2%";
+}
 
   if (item === "Amulet ochrony") {
     li.addEventListener("mouseenter", () => {
@@ -2383,14 +2394,14 @@ function addExperience(amount) {
 ];
 
 const itemSuccessChances = {
-  "Zioła lecznicze": 60,
-  "Grzyb alchemiczny": 35,
-  "Mikstura leczenia": 20,
-  "Kryształ many": 20,
-  "Amulet ochrony": 15,
-  "Smocza łuska": 5,
-  "Stary miecz [Atak+1]": 10,
-  "Ruda żelaza": 35
+  "Zioła lecznicze": 40,
+  "Grzyb alchemiczny": 25,
+  "Mikstura leczenia": 15,
+  "Kryształ many": 15,
+  "Amulet ochrony": 8,
+  "Smocza łuska": 7,
+  "Stary miecz [Atak+1]": 8,
+  "Ruda żelaza": 18
 };
 
 const itemFailureTexts = {
@@ -2398,7 +2409,7 @@ const itemFailureTexts = {
   "Grzyb alchemiczny": "Grzyb rozpada się, gdy próbujesz go zebrać.",
   "Mikstura leczenia": "Butelka w obozie jest pusta i pęknięta.",
   "Kryształ many": "Kryształ okazuje się zwykłym kamieniem.",
-  "Amulet ochrony": "Kupiec zmienia zdanie i zatrzymuje amulet.",
+  "Amulet ochrony": "Niestety amulet jest tak stary, że rozpada się w dłoniach.",
   "Smocza łuska": "Łuska kruszy się, zanim zdołasz ją podnieść.",
   "Stary miecz [Atak+1]": "Miecz jest zbyt zardzewiały, aby dało się go zabrać.",
   "Ruda żelaza": "Ruda rozpada się na drobne kawałki."
@@ -2439,19 +2450,19 @@ function loseExperience(amount) {
 }
     const shopStock = {
   "Kowal": [
-    { name: "Stary miecz [Atak+1]", price: 30 },
-    { name: "Amulet ochrony", price: 50 },
-    { name: "Siekiera", price: 35 },
-    { name: "Kilof", price: 30 },
-    { name: "Młot Kowala", price: 40 }
+    { name: "Stary miecz [Atak+1]", price: 50 },
+    { name: "Amulet ochrony", price: 80 },
+    { name: "Siekiera", price: 100 },
+    { name: "Kilof", price: 100 },
+    { name: "Młot Kowala", price: 100 }
 ],
   "Kupiec": [
-    { name: "Mikstura leczenia", price: 20 },
-    { name: "Zioła lecznicze", price: 8 }
+    { name: "Mikstura leczenia", price: 35 },
+    { name: "Zioła lecznicze", price: 15 }
   ],
   "Alchemik": [
     { name: "Kryształ many", price: 18 },
-    { name: "Grzyb alchemiczny", price: 12 }
+    { name: "Grzyb alchemiczny", price: 20 }
   ],
   "Karczmarz": [
     { name: "Zwój zadania Zielony", price: 200 },
@@ -2658,12 +2669,12 @@ sellItemsBtn.onclick = () => {
   },
   "Kupiec": {
     "Ruda żelaza": 4,
-    "Jedwab pająka": 3,
+    "Jedwab pająka": 5,
     "Nektar": 7,
     "Kieł wilka": 7
   },
   "Karczmarz": {
-    "Drewno": 2
+    "Drewno": 4
   },
   "Alchemik": {
     "Zioła lecznicze": 3,
@@ -2751,7 +2762,18 @@ if (Object.keys(playerCounts).length === 0) {
 } else {
   Object.entries(playerCounts).forEach(([item, count]) => {
     const li = document.createElement("li");
-    li.textContent = count > 1 ? `${item} x${count}` : item;
+    const displayName = item.replace(/\s*\[Atak\+\d+\]/, "");
+li.textContent = count > 1
+  ? `${displayName} x${count}`
+  : displayName;
+
+if (item.includes("[Atak+1]")) {
+  li.title = "Atak +1";
+} else if (item.includes("[Atak+2]")) {
+  li.title = "Atak +2";
+} else if (item === "Amulet ochrony") {
+  li.title = "Obrona +2%";
+}
     $("shopPlayerItems").appendChild(li);
   });
 }
