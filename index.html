@@ -3606,7 +3606,7 @@ $("healSpellBtn").addEventListener("click", () => {
     return;
   }
       
-$("berserkSpellBtn").addEventListener("click", () => {
+  $("berserkSpellBtn").addEventListener("click", () => {
   if (!combatActive) {
     alert("Ten czar można rzucić tylko podczas walki.");
     return;
@@ -3622,7 +3622,7 @@ $("berserkSpellBtn").addEventListener("click", () => {
     return;
   }
 
-  state.mana -= 20;
+  state.mana -= 50;
   berserkRollsLeft = 3;
   state.story = "Rzucasz „Berserk”. Twoje obrażenia wzrastają o 15% przez 3 rzuty kostką.";
 
