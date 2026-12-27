@@ -3608,10 +3608,10 @@ function closeRestOptions() {
 function openSpellbook() {
   $("healSpellBtn").disabled = state.mana < 8;
 
-  $("healSpellBtn").title =
+  $("healSpellBtn").dataset.tooltip =
     state.mana < 8
       ? "Potrzebujesz co najmniej 8 many."
-      : "Zużywasz 8 many i leczysz się za 15 HP.";
+      : "Koszt: 8 many. Leczy 15 HP.";
 
   $("spellModal").hidden = false;
 }
