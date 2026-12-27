@@ -1146,6 +1146,8 @@ background-repeat: no-repeat;
           <button id="mapOpenBtn">🌍 Pokaż mapę</button>
           <button id="fieldPotionBtn"
             title="Mikstura leczenia (+35 HP)">🧪 Wypij miksturę</button>
+          <button id="manaPotionBtn" title="Mikstura many (odzyskuje 15–35 many)">
+            🔵 Wypij miksturę many</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
@@ -2466,12 +2468,13 @@ function loseExperience(amount) {
     { name: "Młot Kowala", price: 100 }
 ],
   "Kupiec": [
-    { name: "Mikstura leczenia", price: 35 },
     { name: "Zioła lecznicze", price: 15 }
   ],
   "Alchemik": [
     { name: "Kryształ many", price: 18 },
-    { name: "Grzyb alchemiczny", price: 20 }
+    { name: "Grzyb alchemiczny", price: 20 },
+    { name: "Mikstura leczenia", price: 45 },
+    { name: "Mikstura many", price: 35 }
   ],
   "Karczmarz": [
     { name: "Zwój zadania Zielony", price: 200 },
@@ -2830,7 +2833,7 @@ $("alchemistBtn").addEventListener("click", () => {
     $("closeShopBtn").addEventListener("click", () => {
   $("shopInventory").hidden = true;
 });
-    $("fieldPotionBtn").addEventListener("click", () => {
+$("fieldPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
 
   const potionIndex = state.inventory.indexOf("Mikstura leczenia");
@@ -2853,6 +2856,33 @@ $("alchemistBtn").addEventListener("click", () => {
   const healed = state.hp - oldHp;
 
   state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
+  render();
+});
+$("manaPotionBtn").addEventListener("click", () => {
+  if (combatActive) return;
+
+  const potionIndex = state.inventory.indexOf("Mikstura many");
+
+  if (potionIndex === -1) {
+    state.story = "Nie masz mikstury many.";
+    render();
+    return;
+  }
+
+  if (state.mana >= state.maxMana) {
+    state.story = "Masz już pełną manę — zachowujesz miksturę na później.";
+    render();
+    return;
+  }
+
+  state.inventory.splice(potionIndex, 1);
+
+  const oldMana = state.mana;
+  const restored = Math.floor(Math.random() * 21) + 15;
+  state.mana = Math.min(state.maxMana, state.mana + restored);
+  const gained = state.mana - oldMana;
+
+  state.story = `Wypijasz miksturę many i odzyskujesz ${gained} many.`;
   render();
 });
     
