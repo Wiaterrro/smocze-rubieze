@@ -3284,7 +3284,7 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 
   $("diceLog").textContent =
   `Nie udaje Ci się uciec! ${enemyName} wykorzystuje okazję do ataku.`;
-  goblinTurn("Próbujesz uciec, ale ${enemyName} Cię dogania.");
+  goblinTurn(`Próbujesz uciec, ale ${enemyName} Cię dogania.`);
 };
     
   $("potionBtn").onclick = () => {
@@ -3607,6 +3607,7 @@ $("healSpellBtn").addEventListener("click", () => {
   }
       
   $("berserkSpellBtn").addEventListener("click", () => {
+    alert("Kliknięcie Berserka odebrane");
   if (!combatActive) {
     alert("Ten czar można rzucić tylko podczas walki.");
     return;
