@@ -1079,7 +1079,47 @@ background-repeat: no-repeat;
     grid-template-columns: 1fr;
   }
 }
-    
+
+.alchemy-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 70%);
+}
+
+.alchemy-modal[hidden] {
+  display: none;
+}
+
+.alchemy-window {
+  position: relative;
+  width: min(600px, 90vw);
+  padding: 24px;
+  border-radius: 12px;
+  background: #29251f;
+  color: white;
+}
+
+.alchemy-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.alchemy-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.alchemy-slot {
+  min-height: 60px;
+  padding: 8px;
+}
+
 </style>
 </head>
 <body>
@@ -1165,6 +1205,7 @@ background-repeat: no-repeat;
     <div class="shop-window panel">
       <button id="closeShopBtn" type="button">Zamknij</button>
       <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
+      <button id="alchemyOpenBtn" type="button" hidden>⚗️ Alchemiczny przyrząd</button>
       <h3 id="shopTitle">Oferta sklepu</h3>
       <ul id="shopItems" class="inventory"></ul>
 
@@ -1172,18 +1213,22 @@ background-repeat: no-repeat;
         <button id="restBtn" type="button" hidden>🏡 Odpocznij</button>
       </div>
     </div>
-<div id="alchemyPanel" class="shop-window panel" hidden>
-  <h3>Alchemiczny przyrząd</h3>
+<div id="alchemyModal" class="alchemy-modal" hidden>
+  <div class="alchemy-window" role="dialog" aria-modal="true">
+    <button id="alchemyCloseBtn" class="alchemy-close" type="button"
+            aria-label="Zamknij przyrząd">✕</button>
+    <h3>Alchemiczny przyrząd</h3>
 
-  <div class="alchemy-slots">
-    <button type="button" class="alchemy-slot">Składnik 1</button>
-    <button type="button" class="alchemy-slot">Składnik 2</button>
-    <button type="button" class="alchemy-slot">Składnik 3</button>
+    <div class="alchemy-slots">
+      <button type="button" class="alchemy-slot">Składnik 1</button>
+      <button type="button" class="alchemy-slot">Składnik 2</button>
+      <button type="button" class="alchemy-slot">Składnik 3</button>
+    </div>
+
+    <button type="button" class="alchemy-slot">Butelka</button>
+    <button type="button" class="alchemy-slot">Woda</button>
+    <button type="button" class="alchemy-slot">Drewno</button>
   </div>
-
-  <button type="button" class="alchemy-slot">Butelka</button>
-  <button type="button" class="alchemy-slot">Woda</button>
-  <button type="button" class="alchemy-slot">Drewno</button>
 </div>
   </div>
 </div>
@@ -2705,8 +2750,8 @@ function openShop(shopName) {
   $("townMessage").textContent =
     shopMessages[shopName] || "NPC pokazuje Ci swoje towary.";
   
-  $("alchemyPanel").hidden = shopName !== "Alchemik";
-  $("shopInventory").classList.toggle("alchemy-open", shopName === "Alchemik");
+  $("alchemyOpenBtn").hidden = shopName !== "Alchemik";
+  $("alchemyModal").hidden = true;
   $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
@@ -2886,9 +2931,19 @@ $("tavernBtn").addEventListener("click", () => {
 $("alchemistBtn").addEventListener("click", () => {
   openShop("Alchemik");
 });
-    $("closeShopBtn").addEventListener("click", () => {
+    
+$("alchemyOpenBtn").addEventListener("click", () => {
+  $("alchemyModal").hidden = false;
+});
+
+$("alchemyCloseBtn").addEventListener("click", () => {
+  $("alchemyModal").hidden = true;
+});
+    
+$("closeShopBtn").addEventListener("click", () => {
   $("shopInventory").hidden = true;
 });
+    
 $("fieldPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
 
