@@ -1124,6 +1124,16 @@ background-repeat: no-repeat;
   display: block;
   margin: 12px 0 0 auto;
 }
+#alchemyPickerItems {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#alchemyPickerItems button {
+  padding: 10px;
+  text-align: left;
+}
 </style>
 </head>
 <body>
@@ -1235,6 +1245,14 @@ background-repeat: no-repeat;
     <button id="brewPotionBtn" type="button">Zrób miksturę</button>
   </div>
 </div>
+  </div>
+</div>
+<div id="alchemyPicker" class="alchemy-modal" hidden>
+  <div class="alchemy-window" role="dialog" aria-modal="true">
+    <button id="alchemyPickerClose" class="alchemy-close" type="button"
+            aria-label="Zamknij plecak">✕</button>
+    <h3>Wybierz składnik z plecaka</h3>
+    <div id="alchemyPickerItems"></div>
   </div>
 </div>
   <div class="town-scene">
@@ -2961,38 +2979,64 @@ function updateAlchemyDisplay() {
     : "Ogień wygaszony";
 }
 
+let activeAlchemySlot = null;
+
+function openAlchemyPicker(slot) {
+  activeAlchemySlot = slot;
+  const list = $("alchemyPickerItems");
+  list.replaceChildren();
+
+  const materials = ["Zioła lecznicze", "Grzyb alchemiczny", "Kryształ many"];
+
+  const usedInOtherSlots = alchemyIngredients.filter(
+    (item, index) => item && index !== slot
+  );
+
+  const choices = materials.filter(item =>
+    state.inventory.filter(entry => entry === item).length >
+    usedInOtherSlots.filter(entry => entry === item).length
+  );
+
+  if (alchemyIngredients[slot]) {
+    const clearButton = document.createElement("button");
+    clearButton.textContent = "Wyczyść slot";
+    clearButton.addEventListener("click", () => {
+      alchemyIngredients[slot] = null;
+      $("alchemyPicker").hidden = true;
+      updateAlchemyDisplay();
+    });
+    list.appendChild(clearButton);
+  }
+
+  if (choices.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "Nie masz dostępnych składników alchemicznych.";
+    list.appendChild(message);
+  }
+
+  choices.forEach(item => {
+    const count = state.inventory.filter(entry => entry === item).length;
+    const button = document.createElement("button");
+    button.textContent = `${item} — masz: ${count}`;
+    button.addEventListener("click", () => {
+      alchemyIngredients[slot] = item;
+      $("alchemyPicker").hidden = true;
+      updateAlchemyDisplay();
+    });
+    list.appendChild(button);
+  });
+
+  $("alchemyPicker").hidden = false;
+}
+
 document.querySelectorAll("[data-ingredient]").forEach(button => {
   button.addEventListener("click", () => {
-    const slot = Number(button.dataset.ingredient);
-    const materials = ["Zioła lecznicze", "Grzyb alchemiczny", "Kryształ many"];
-
-    const usedInOtherSlots = alchemyIngredients.filter(
-      (item, index) => item && index !== slot
-    );
-
-    const choices = materials.filter(item =>
-      state.inventory.filter(entry => entry === item).length >
-      usedInOtherSlots.filter(entry => entry === item).length
-    );
-
-    const menu = ["0. Wyczyść slot", ...choices.map((item, index) => `${index + 1}. ${item}`)];
-    const answer = prompt(`Wpisz numer składnika:\n${menu.join("\n")}`);
-
-    if (answer === null) return;
-
-    const choice = Number(answer);
-
-    if (choice === 0) {
-      alchemyIngredients[slot] = null;
-    } else if (choice >= 1 && choice <= choices.length) {
-      alchemyIngredients[slot] = choices[choice - 1];
-    } else {
-      alert("Nieprawidłowy numer.");
-      return;
-    }
-
-    updateAlchemyDisplay();
+    openAlchemyPicker(Number(button.dataset.ingredient));
   });
+});
+
+$("alchemyPickerClose").addEventListener("click", () => {
+  $("alchemyPicker").hidden = true;
 });
 
 $("alchemyBottleBtn").addEventListener("click", () => {
