@@ -3083,7 +3083,7 @@ $("alchemyWoodBtn").addEventListener("click", () => {
   const woodIndex = state.inventory.indexOf("Drewno");
 
   if (woodIndex === -1) {
-    alert("Nie masz Drewna.");
+    showAlchemyMessage("Nie masz Drewna.");
     return;
   }
 
@@ -3095,7 +3095,7 @@ $("alchemyWoodBtn").addEventListener("click", () => {
 
 $("brewPotionBtn").addEventListener("click", () => {
   if (Date.now() >= alchemyFireEndsAt) {
-    alert("Ogień wygasł. Dodaj Drewno.");
+    showAlchemyMessage("Ogień wygasł. Dodaj Drewno.");
     updateAlchemyDisplay();
     return;
   }
