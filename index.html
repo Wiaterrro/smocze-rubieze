@@ -3064,7 +3064,8 @@ function showAlchemyMessage(text) {
 }
 
 $("alchemyMessageClose").addEventListener("click", () => {
-  $("alchemyMessageModal").hidden =
+  $("alchemyMessageModal").hidden = true;
+});
 
 $("alchemyBottleBtn").addEventListener("click", () => {
   if (alchemyBottleSelected) {
