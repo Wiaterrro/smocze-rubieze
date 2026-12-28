@@ -3073,7 +3073,7 @@ $("alchemyBottleBtn").addEventListener("click", () => {
   } else if (state.inventory.includes("Butelka")) {
     alchemyBottleSelected = true;
   } else {
-    alert("Nie masz butelki.");
+    showAlchemyMessage("Nie masz butelki.");
   }
 
   updateAlchemyDisplay();
