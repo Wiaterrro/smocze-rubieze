@@ -1224,13 +1224,14 @@ background-repeat: no-repeat;
     <h3>Alchemiczny przyrząd</h3>
 
     <div class="alchemy-slots">
-      <button type="button" class="alchemy-slot">Składnik 1</button>
-      <button type="button" class="alchemy-slot">Składnik 2</button>
-      <button type="button" class="alchemy-slot">Składnik 3</button>
+      <button type="button" class="alchemy-slot" data-ingredient="0">Składnik 1</button>
+      <button type="button" class="alchemy-slot" data-ingredient="1">Składnik 2</button>
+      <button type="button" class="alchemy-slot" data-ingredient="2">Składnik 3</button>
     </div>
 
-    <button type="button" class="alchemy-slot">Butelka</button>
-    <button type="button" class="alchemy-slot">Drewno</button>
+    <button id="alchemyBottleBtn" type="button" class="alchemy-slot">Butelka</button>
+    <button id="alchemyWoodBtn" type="button" class="alchemy-slot">Drewno — dodaj 30 s</button>
+    <p id="alchemyFireStatus">Ogień wygaszony</p>
     <button id="brewPotionBtn" type="button">Zrób miksturę</button>
   </div>
 </div>
@@ -1613,7 +1614,7 @@ if (!state.equipment) {
 }
     const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-let combatActive = false;
+    let combatActive = false;
     let exploreCoolingDown = false;
 
 function startExploreCooldown() {
@@ -2944,6 +2945,141 @@ $("alchemyCloseBtn").addEventListener("click", () => {
   $("alchemyModal").hidden = true;
 });
     
+function updateAlchemyDisplay() {
+  document.querySelectorAll("[data-ingredient]").forEach(button => {
+    const slot = Number(button.dataset.ingredient);
+    button.textContent = alchemyIngredients[slot] || `Składnik ${slot + 1}`;
+  });
+
+  $("alchemyBottleBtn").textContent =
+    alchemyBottleSelected ? "Butelka ✓" : "Butelka";
+
+  const seconds = Math.max(0, Math.ceil((alchemyFireEndsAt - Date.now()) / 1000));
+  $("alchemyFireStatus").textContent = seconds > 0
+    ? `Ogień: ${seconds} s`
+    : "Ogień wygaszony";
+}
+
+document.querySelectorAll("[data-ingredient]").forEach(button => {
+  button.addEventListener("click", () => {
+    const slot = Number(button.dataset.ingredient);
+    const materials = ["Zioła lecznicze", "Grzyb alchemiczny", "Kryształ many"];
+
+    const usedInOtherSlots = alchemyIngredients.filter(
+      (item, index) => item && index !== slot
+    );
+
+    const choices = materials.filter(item =>
+      state.inventory.filter(entry => entry === item).length >
+      usedInOtherSlots.filter(entry => entry === item).length
+    );
+
+    const menu = ["0. Wyczyść slot", ...choices.map((item, index) => `${index + 1}. ${item}`)];
+    const answer = prompt(`Wpisz numer składnika:\n${menu.join("\n")}`);
+
+    if (answer === null) return;
+
+    const choice = Number(answer);
+
+    if (choice === 0) {
+      alchemyIngredients[slot] = null;
+    } else if (choice >= 1 && choice <= choices.length) {
+      alchemyIngredients[slot] = choices[choice - 1];
+    } else {
+      alert("Nieprawidłowy numer.");
+      return;
+    }
+
+    updateAlchemyDisplay();
+  });
+});
+
+$("alchemyBottleBtn").addEventListener("click", () => {
+  if (alchemyBottleSelected) {
+    alchemyBottleSelected = false;
+  } else if (state.inventory.includes("Butelka")) {
+    alchemyBottleSelected = true;
+  } else {
+    alert("Nie masz butelki.");
+  }
+
+  updateAlchemyDisplay();
+});
+
+$("alchemyWoodBtn").addEventListener("click", () => {
+  const woodIndex = state.inventory.indexOf("Drewno");
+
+  if (woodIndex === -1) {
+    alert("Nie masz Drewna.");
+    return;
+  }
+
+  state.inventory.splice(woodIndex, 1);
+  alchemyFireEndsAt = Math.max(Date.now(), alchemyFireEndsAt) + 30000;
+  save();
+  updateAlchemyDisplay();
+});
+
+$("brewPotionBtn").addEventListener("click", () => {
+  if (Date.now() >= alchemyFireEndsAt) {
+    alert("Ogień wygasł. Dodaj Drewno.");
+    updateAlchemyDisplay();
+    return;
+  }
+
+  if (!alchemyBottleSelected || !state.inventory.includes("Butelka")) {
+    alert("Włóż butelkę do przyrządu.");
+    return;
+  }
+
+  const ingredients = alchemyIngredients.filter(Boolean);
+
+  if (ingredients.length !== 2) {
+    alert("Włóż dokładnie dwa składniki do slotów.");
+    return;
+  }
+
+  const has = (first, second) =>
+    ingredients.includes(first) && ingredients.includes(second);
+
+  let potion;
+
+  if (has("Zioła lecznicze", "Grzyb alchemiczny")) {
+    potion = "Mikstura leczenia";
+  } else if (has("Kryształ many", "Grzyb alchemiczny")) {
+    potion = "Mikstura many";
+  } else {
+    alert("Te składniki nie tworzą znanej mikstury.");
+    return;
+  }
+
+  for (const ingredient of ingredients) {
+    const index = state.inventory.indexOf(ingredient);
+    if (index === -1) {
+      alert(`Brakuje składnika: ${ingredient}.`);
+      return;
+    }
+    state.inventory.splice(index, 1);
+  }
+
+  const bottleIndex = state.inventory.indexOf("Butelka");
+  if (bottleIndex === -1) {
+    alert("Nie masz już butelki.");
+    return;
+  }
+
+  state.inventory.splice(bottleIndex, 1);
+  state.inventory.push(potion);
+  alchemyIngredients = [null, null, null];
+  alchemyBottleSelected = false;
+
+  save();
+  updateAlchemyDisplay();
+  alert(`Uwarzono: ${potion}!`);
+});
+
+setInterval(updateAlchemyDisplay, 1000);
+    
 $("closeShopBtn").addEventListener("click", () => {
   $("shopInventory").hidden = true;
 });
@@ -3010,6 +3146,9 @@ let enemyPoisonDamage = 0;
 let enemyPoisonTurns = 0;
 let isDefending = false;
 let escapeUsed = false;
+let alchemyIngredients = [null, null, null];
+let alchemyBottleSelected = false;
+let alchemyFireEndsAt = 0;
 
 const monsterStats = {
   "Goblin":       { hp: 18, xp: 15, gold: 8,  drop: "Tkanina",         chance: 0.10 },
