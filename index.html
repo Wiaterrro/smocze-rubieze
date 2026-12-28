@@ -1134,6 +1134,17 @@ background-repeat: no-repeat;
   padding: 10px;
   text-align: left;
 }
+#alchemyMessageText {
+  text-align: center;
+  font-size: 18px;
+  margin: 10px 0 20px;
+}
+
+#alchemyMessageClose {
+  display: block;
+  margin: 0 auto;
+  padding: 8px 24px;
+}
 </style>
 </head>
 <body>
@@ -1255,7 +1266,15 @@ background-repeat: no-repeat;
     <div id="alchemyPickerItems"></div>
   </div>
 </div>
-  <div class="town-scene">
+
+<div id="alchemyMessageModal" class="alchemy-modal" hidden>
+  <div class="alchemy-window" role="alertdialog" aria-modal="true">
+    <p id="alchemyMessageText"></p>
+    <button id="alchemyMessageClose" type="button">OK</button>
+  </div>
+</div>
+
+<div class="town-scene">
   <img src="images/wioska-osada.png" alt="Osada" class="town-image">
 
   <div class="town-npc-buttons">
@@ -3038,6 +3057,14 @@ document.querySelectorAll("[data-ingredient]").forEach(button => {
 $("alchemyPickerClose").addEventListener("click", () => {
   $("alchemyPicker").hidden = true;
 });
+    
+function showAlchemyMessage(text) {
+  $("alchemyMessageText").textContent = text;
+  $("alchemyMessageModal").hidden = false;
+}
+
+$("alchemyMessageClose").addEventListener("click", () => {
+  $("alchemyMessageModal").hidden =
 
 $("alchemyBottleBtn").addEventListener("click", () => {
   if (alchemyBottleSelected) {
@@ -3073,7 +3100,7 @@ $("brewPotionBtn").addEventListener("click", () => {
   }
 
   if (!alchemyBottleSelected || !state.inventory.includes("Butelka")) {
-    alert("Włóż butelkę do przyrządu.");
+    showAlchemyMessage("Nie masz butelki. Jest potrzebna, żeby uwarzyć miksturę.");
     return;
   }
 
