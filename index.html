@@ -1160,10 +1160,12 @@ background-repeat: no-repeat;
 }
 
 .explore-window {
-  width: min(760px, 96vw);
-  max-height: 96vh;
-  overflow: auto;
-  padding: 16px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: hidden;
+  padding: 10px;
   border-radius: 12px;
   background: #29251f;
   color: white;
@@ -1172,9 +1174,9 @@ background-repeat: no-repeat;
 
 #exploreCanvas {
   display: block;
-  width: min(704px, 88vw);
-  height: min(704px, 88vw);
-  margin: 10px auto;
+  width: min(704px, calc(100vw - 44px), calc(100vh - 220px));
+  height: min(704px, calc(100vw - 44px), calc(100vh - 220px));
+  margin: 8px auto;
   border: 2px solid #c8b783;
   background: #171612;
 }
