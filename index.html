@@ -1145,6 +1145,67 @@ background-repeat: no-repeat;
   margin: 0 auto;
   padding: 8px 24px;
 }
+.explore-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(0 0 0 / 75%);
+}
+
+.explore-modal[hidden] {
+  display: none;
+}
+
+.explore-window {
+  width: min(760px, 96vw);
+  max-height: 96vh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: #29251f;
+  color: white;
+  text-align: center;
+}
+
+#exploreCanvas {
+  display: block;
+  width: min(704px, 88vw);
+  height: min(704px, 88vw);
+  margin: 10px auto;
+  border: 2px solid #c8b783;
+  background: #171612;
+}
+
+.explore-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  justify-content: center;
+  gap: 6px;
+}
+
+.explore-controls button {
+  min-height: 44px;
+}
+
+.explore-controls button[data-explore-move="up"] {
+  grid-column: 2;
+}
+
+.explore-controls button[data-explore-move="left"] {
+  grid-column: 1;
+}
+
+.explore-controls button[data-explore-move="down"] {
+  grid-column: 2;
+}
+
+.explore-controls button[data-explore-move="right"] {
+  grid-column: 3;
+}
+
 </style>
 </head>
 <body>
@@ -1167,7 +1228,7 @@ background-repeat: no-repeat;
         <button id="equipmentOpenBtn" class="equipment-open" title="Otwórz wyposażenie"
           aria-label="Otwórz wyposażenie">🛡️</button>
         </div>
-          <button id="exploreUnknownBtn" title="Wyrusz w nieznane" type="button">🧭</button>
+          <button id="exploreUnknownBtn" title="Wyrusz w nieznane" type="button">🧭 Wyrusz w nieznane</button>
         
         <h2 id="charName">JacekJocek Wędrowiec</h2>
         <p class="muted">Poziom <span id="level">1</span> · Człowiek · Rycerz</p>
@@ -1389,6 +1450,25 @@ background-repeat: no-repeat;
 </div>
 
 </section>
+    
+    <div id="exploreModal" class="explore-modal" hidden>
+  <div class="explore-window" role="dialog" aria-modal="true">
+    <button id="exploreCloseBtn" type="button">✕ Zamknij</button>
+    <h2>🧭 Wyrusz w nieznane</h2>
+    <p id="exploreMessage">Poruszaj się strzałkami albo przyciskami.</p>
+
+    <canvas id="exploreCanvas" width="704" height="704"
+            aria-label="Mapa eksploracji"></canvas>
+
+    <div class="explore-controls">
+      <button type="button" data-explore-move="up">▲</button>
+      <button type="button" data-explore-move="left">◀</button>
+      <button type="button" data-explore-move="down">▼</button>
+      <button type="button" data-explore-move="right">▶</button>
+    </div>
+  </div>
+</div>
+
   </main>
   
   <img id="amuletPreview" src="images/amulet-ochrony.png"
@@ -1961,6 +2041,139 @@ function closeWorldMap() {
 
 $("mapOpenBtn").addEventListener("click", openWorldMap);
 $("mapCloseBtn").addEventListener("click", closeWorldMap);
+
+const exploreCanvas = $("exploreCanvas");
+const exploreCtx = exploreCanvas.getContext("2d");
+const exploreMapImage = new Image();
+exploreMapImage.src = "images/mapa-gor-popiolu.png";
+
+const exploreTileSize = 64;
+let exploreCols = 1;
+let exploreRows = 1;
+let explorePlayer = { x: 0, y: 0 };
+let exploreStarted = false;
+
+exploreMapImage.onload = () => {
+  exploreCols = Math.ceil(exploreMapImage.naturalWidth / exploreTileSize);
+  exploreRows = Math.ceil(exploreMapImage.naturalHeight / exploreTileSize);
+
+  if (!exploreStarted) {
+    explorePlayer = {
+      x: Math.floor(exploreCols / 2),
+      y: Math.floor(exploreRows / 2)
+    };
+    exploreStarted = true;
+  }
+
+  drawExploreMap();
+};
+
+function drawExploreMap() {
+  if (!exploreMapImage.complete || !exploreMapImage.naturalWidth) return;
+
+  const ctx = exploreCtx;
+  const canvas = exploreCanvas;
+  const tile = exploreTileSize;
+  const offsetX = canvas.width / 2 - (explorePlayer.x * tile + tile / 2);
+  const offsetY = canvas.height / 2 - (explorePlayer.y * tile + tile / 2);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#171612";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.drawImage(
+    exploreMapImage,
+    offsetX, offsetY,
+    exploreMapImage.naturalWidth, exploreMapImage.naturalHeight
+  );
+
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = 1;
+
+  for (let x = 0; x <= exploreCols; x++) {
+    const screenX = offsetX + x * tile;
+    ctx.beginPath();
+    ctx.moveTo(screenX, offsetY);
+    ctx.lineTo(screenX, offsetY + exploreRows * tile);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y <= exploreRows; y++) {
+    const screenY = offsetY + y * tile;
+    ctx.beginPath();
+    ctx.moveTo(offsetX, screenY);
+    ctx.lineTo(offsetX + exploreCols * tile, screenY);
+    ctx.stroke();
+  }
+
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+  ctx.fillStyle = "#ffe08a";
+  ctx.fillRect(centerX - tile / 2 + 3, centerY - tile / 2 + 3, tile - 6, tile - 6);
+
+  ctx.font = "30px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#171612";
+  ctx.fillText("♞", centerX, centerY - 6);
+
+  ctx.font = "10px sans-serif";
+  ctx.fillText("JacekJocek", centerX, centerY + 18);
+}
+
+function moveExplorePlayer(direction) {
+  const moves = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0]
+  };
+
+  const [dx, dy] = moves[direction];
+  const nextX = explorePlayer.x + dx;
+  const nextY = explorePlayer.y + dy;
+
+  if (nextX < 0 || nextX >= exploreCols || nextY < 0 || nextY >= exploreRows) {
+    $("exploreMessage").textContent = "Dotarłeś do końca mapy.";
+    return;
+  }
+
+  explorePlayer = { x: nextX, y: nextY };
+  $("exploreMessage").textContent = "Poruszaj się strzałkami albo przyciskami.";
+  drawExploreMap();
+}
+
+$("exploreUnknownBtn").addEventListener("click", () => {
+  $("exploreModal").hidden = false;
+  drawExploreMap();
+});
+
+$("exploreCloseBtn").addEventListener("click", () => {
+  $("exploreModal").hidden = true;
+});
+
+document.querySelectorAll("[data-explore-move]").forEach(button => {
+  button.addEventListener("click", () => {
+    moveExplorePlayer(button.dataset.exploreMove);
+  });
+});
+
+document.addEventListener("keydown", event => {
+  if ($("exploreModal").hidden) return;
+
+  const keys = {
+    ArrowUp: "up",
+    ArrowDown: "down",
+    ArrowLeft: "left",
+    ArrowRight: "right"
+  };
+
+  if (!keys[event.key]) return;
+  event.preventDefault();
+  moveExplorePlayer(keys[event.key]);
+});
+
 
 $("worldMapModal").addEventListener("click", event => {
   if (event.target === $("worldMapModal")) closeWorldMap();
