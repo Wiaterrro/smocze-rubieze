@@ -2155,10 +2155,15 @@ function moveExplorePlayer(direction) {
   const nextX = explorePlayer.x + dx;
   const nextY = explorePlayer.y + dy;
 
-  if (nextX < 0 || nextX >= exploreCols || nextY < 0 || nextY >= exploreRows) {
-    $("exploreMessage").textContent = "Dotarłeś do końca mapy.";
-    return;
-  }
+  if (
+  nextX < 2 ||
+  nextX >= exploreCols - 2 ||
+  nextY < 2 ||
+  nextY >= exploreRows - 2
+) {
+  $("exploreMessage").textContent = "Ta część mapy jest zablokowana.";
+  return;
+}
 
   explorePlayer = { x: nextX, y: nextY };
   $("exploreMessage").textContent = "Poruszaj się strzałkami albo przyciskami.";
