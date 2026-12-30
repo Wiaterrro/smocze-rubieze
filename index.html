@@ -1223,6 +1223,35 @@ background-repeat: no-repeat;
   font-size: 20px;
 }
     
+
+/* Aktualizacja Odkrywcy: mapa, pozycja i czytelne sterowanie */
+#exploreModal .explore-window {width:min(780px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:14px;}
+#exploreModal h2 {margin:8px 0;}
+#exploreCanvas {width:min(100%,704px, max(220px,calc(100dvh - 320px)));height:auto;aspect-ratio:1;border-radius:8px;image-rendering:auto;}
+#exploreMessage {margin:4px 0;min-height:2.8em;font-size:14px;}
+.explore-status {font-weight:bold;color:var(--gold);font-size:14px;}
+.explore-toolbar {display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;}
+.explore-toolbar button {font-size:14px;padding:8px 10px;}
+.explore-controls {display:grid;grid-template-columns:repeat(3,46px);margin:7px auto;gap:4px;}
+.explore-controls button {min-height:38px;padding:3px;}
+#worldMapCanvas {display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:8px;}
+#worldPlayerMarker {position:absolute;z-index:3;transform:translate(-50%,-50%);color:#171612;background:#ffe08a;border:2px solid #fff4c9;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;pointer-events:none;box-shadow:0 0 8px #111;font-size:20px;line-height:1;}
+#worldMapModal .map-location.map-undiscovered {background:#292c25;color:#d4ccb0;border-color:#70664c;}
+#worldMapModal .map-location.map-undiscovered small {color:#b4ad97;}
+#worldMapModal .map-location.map-current {outline:2px solid #ffe08a;outline-offset:2px;}
+#worldMapModal .map-location.selected {outline:2px solid var(--gold);background:#d2ba7e;color:#29271f;}
+#worldMapModal .map-location.selected small {color:#29271f;}
+.world-travel-actions {grid-column:2;grid-row:4;display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
+#worldMapModal .world-map-window > p {margin:4px 0;}
+#worldMapModal .world-map .map-location {min-width:0;max-width:22%;padding:4px 6px;}
+@media (max-width:700px){
+ #worldMapModal .world-map-window {display:flex;flex-direction:column;}
+ #worldMapModal .map-scroll {width:100%;margin:0;}
+ .world-travel-actions {width:100%;}
+ #worldMapModal .map-location {font-size:10px;padding:3px;}
+ #worldPlayerMarker {width:20px;height:20px;font-size:16px;}
+ #exploreCanvas {width:min(100%, max(200px,calc(100dvh - 310px)));}
+}
 </style>
 </head>
 <body>
@@ -1376,8 +1405,9 @@ background-repeat: no-repeat;
         <div class="story" id="story">
         </div>
         <div class="actions" id="adventureActions">
-          <button id="exploreBtn">🗺️ Wyrusz na szlak</button>
-          <button id="mapOpenBtn">🌍 Pokaż mapę</button>
+          <button id="exploreBtn">🔎 Przeszukaj okolicę</button>
+          <button id="mapOpenBtn">🌍 Mapa świata</button>
+          <button id="exploreEntryBtn" type="button">🧭 Wyrusz w nieznane</button>
           <button id="fieldPotionBtn"
             title="Mikstura leczenia (+35 HP)">🧪 Wypij HP</button>
           <button id="manaPotionBtn" title="Mikstura many (odzyskuje 15–35 many)">
@@ -1476,11 +1506,19 @@ background-repeat: no-repeat;
   <div class="explore-window" role="dialog" aria-modal="true">
     <button id="exploreCloseBtn" type="button">✕ Zamknij</button>
     <h2>🧭 Wyrusz w nieznane</h2>
-    <p id="exploreMessage">Poruszaj się strzałkami albo przyciskami.</p>
+    <div id="explorePosition" class="explore-status"></div>
+    <p id="exploreMessage" role="status" aria-live="polite">Strzałki / WASD: ruch. E: interakcja.</p>
+    <small id="exploreMapFallback" class="muted" hidden>Brak obrazu mapy — wyświetlam schemat zastępczy.</small>
 
     <canvas id="exploreCanvas" width="704" height="704"
             aria-label="Mapa eksploracji"></canvas>
 
+    <div class="explore-toolbar">
+      <small id="exploreProgress"></small>
+      <button id="exploreInteractBtn" type="button">E • Zbadaj pole</button>
+      <button id="exploreOverviewBtn" type="button">🌍 Mapa świata</button>
+    </div>
+    <small class="muted">Strzałki / WASD · E — interakcja · Esc — zamknij</small>
     <div class="explore-controls">
       <button type="button" data-explore-move="up">▲</button>
       <button type="button" data-explore-move="left">◀</button>
@@ -1503,12 +1541,13 @@ background-repeat: no-repeat;
     <h2 id="worldMapTitle">🗺️ Mapa Gór Popiołu</h2>
     <p>Aktualna lokacja: <strong id="currentLocationText"></strong></p>
     <p id="mapMessage" class="muted">
-      Wybierz lokację. Strzałki przesuwają wybór, Enter rozpoczyna podróż.
+      Wybierz lokację. Szybka podróż jest dostępna po odkryciu miejsca pieszo.
     </p>
     
 <div class="map-scroll">
   <div class="world-map">
-      <img src="images/mapa-gor-popiolu.png" alt="Mapa Gór Popiołu">
+      <canvas id="worldMapCanvas" width="960" height="720" aria-label="Mapa Gór Popiołu z odkrytymi polami"></canvas>
+      <span id="worldPlayerMarker" aria-label="Twoja pozycja" title="Twoja pozycja">♞</span>
 
       <button class="map-location" data-location="Zaklęty Las"
           style="left: 61%; top: 70%;">🌲 Zaklęty Las</button>
@@ -1534,7 +1573,12 @@ background-repeat: no-repeat;
 </div>
 
 
-    <button id="travelBtn" type="button">Podróżuj do wybranej lokacji</button>
+    <div class="world-travel-actions">
+      <button id="travelBtn" type="button">Szybka podróż</button>
+      <button id="mapWalkBtn" type="button">🧭 Wyrusz pieszo</button>
+      <small id="worldMapFallback" class="muted" hidden>Brak pliku mapy — schemat zastępczy.</small>
+      <small class="muted">? — nieodkryte · ♞ — Twoja pozycja · 🔒 — wymagany poziom</small>
+    </div>
   </div>
 </div>
 <div id="dungeonModal" class="equipment-modal" hidden>
@@ -1691,9 +1735,9 @@ background-repeat: no-repeat;
 
     let state;
     try {
-      state = JSON.parse(localStorage.getItem("smoczeRubieze")) || {...initialState};
+      state = JSON.parse(localStorage.getItem("smoczeRubieze_odkrywca_v1") ?? localStorage.getItem("smoczeRubieze")) || JSON.parse(JSON.stringify(initialState));
     } catch {
-      state = {...initialState};
+      state = JSON.parse(JSON.stringify(initialState));
     }
     state.inventory = state.inventory.map(item =>
 typeof item === "string" && item.toLowerCase() === "stary miecz"
@@ -1752,7 +1796,7 @@ if (!state.equipment) {
     Object.keys(equipmentSlots).map(slot => [slot, null])
   );
 }
-    const save = () => localStorage.setItem("smoczeRubieze", JSON.stringify(state));
+    const save = () => localStorage.setItem("smoczeRubieze_odkrywca_v1", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
     let combatActive = false;
     let exploreCoolingDown = false;
@@ -1769,7 +1813,7 @@ function startExploreCooldown() {
 
   setTimeout(() => {
     exploreCoolingDown = false;
-    $("exploreBtn").disabled = false;
+    refreshTravelControls();
     $("actionCooldown").hidden = true;
     $("actionCooldown").classList.remove("active");
   }, 1000);
@@ -1779,7 +1823,9 @@ function startExploreCooldown() {
 let pendingAttackRoll = null;
 
     function render() {
-      $("currentLocationLabel").textContent = `— ${state.currentLocation}`;
+      ensureExploration();
+      refreshTravelControls();
+      $("currentLocationLabel").textContent = `— ${worldPositionLabel()}`;
       $("charName").textContent = state.name;
       $("level").textContent = state.level;
       $("hpText").textContent = `${state.hp} / ${state.maxHp}`;
@@ -1810,6 +1856,10 @@ li.textContent = count > 1
   ? `${displayName} x${count}`
   : displayName;
 
+if (["Siekiera","Kilof","Młot Kowala"].includes(item)) {
+  const wear=getToolWear(item);
+  li.textContent += " • " + wear.map(n=>n+"/25").join(", ");
+}
 if (item.includes("[Atak+1]")) {
   li.title = "Atak +1";
 } else if (item.includes("[Atak+2]")) {
@@ -1957,271 +2007,390 @@ function showEquipmentChoices(slot) {
   });
 }
 
-let selectedMapLocation = "Polana";
-    
-    const locationMinLevel = {
-  "Polana": 1,
-  "Puszcza": 5,
-  "Krań": 10,
-  "Rzeka Dusz": 15,
-  "Bagna": 18,
-  "Zaklęty Las": 20,
-  "Lochy": 1
+/* AKTUALIZACJA ODKRYWCY — jedna mapa, pozycja i zapis.
+   Współrzędne punktów wynikają z oryginalnych znaczników procentowych.
+   Zmień WORLD_BARRIERS po sprawdzeniu rzeczywistej grafiki mapy. */
+const WORLD_COLS = 32, WORLD_ROWS = 24;
+const WORLD_LOCATIONS = Object.fromEntries([...document.querySelectorAll(".map-location")].map(b => [
+  b.dataset.location,
+  { x: Math.floor(parseFloat(b.style.left) / 100 * WORLD_COLS),
+    y: Math.floor(parseFloat(b.style.top) / 100 * WORLD_ROWS), label: b.textContent.trim() }
+]));
+const locationMinLevel = {
+  "Polana": 1, "Puszcza": 5, "Krań": 10, "Rzeka Dusz": 15,
+  "Bagna": 18, "Zaklęty Las": 20, "Lochy": 1
 };
-
-function updateMapLocations() {
-  document.querySelectorAll(".map-location").forEach(button => {
-    const location = button.dataset.location;
-    const requiredLevel = locationMinLevel[location];
-
-    if (requiredLevel === undefined) return;
-
-    const locked = state.level < requiredLevel;
-    button.disabled = locked;
-    button.replaceChildren();
-
-    const name = document.createElement("span");
-    name.textContent = locked
-      ? `🔒 ${button.dataset.originalText}`
-      : button.dataset.originalText;
-    button.appendChild(name);
-
-    const level = document.createElement("small");
-    level.textContent = `od ${requiredLevel} lvl`;
-    button.appendChild(level);
-  });
-}
-
-document.querySelectorAll(".map-location").forEach(button => {
-  button.dataset.originalText = button.textContent;
-});
-
-const mapRoutes = {
-  "Krań": {
-    ArrowRight: "Polana"
-  },
-  "Polana": {
-    ArrowLeft: "Krań",
-    ArrowRight: "Rzeka Dusz",
-    ArrowUp: "Zaklęty Las"
-  },
-  "Rzeka Dusz": {
-    ArrowLeft: "Polana",
-    ArrowRight: "Bagna",
-    ArrowUp: "Puszcza"
-  },
-  "Bagna": {
-    ArrowLeft: "Rzeka Dusz"
-  },
-  "Zaklęty Las": {
-    ArrowDown: "Polana",
-    ArrowRight: "Puszcza"
-  },
-  "Puszcza": {
-    ArrowLeft: "Zaklęty Las",
-    ArrowDown: "Rzeka Dusz"
-  },
-  "Lochy": {}
+const WORLD_REGIONS = {
+  "Polana": { color:"#6b8750", text:"Spokojne łąki i zioła lecznicze.", monsters:["Pająk","Pszczoła"], resources:["herb","tree","camp","chest","well"] },
+  "Puszcza": { color:"#3c6044", text:"Gęsta puszcza, dzikie zwierzęta i drewno.", monsters:["Wilk","Niedźwiedź","Goblin"], resources:["tree","herb","ruin","chest","camp"] },
+  "Krań": { color:"#95805c", text:"Skaliste rubieże, obozowiska i ruda.", monsters:["Harpia","Dżin"], resources:["ore","tree","chest","camp","merchant"] },
+  "Rzeka Dusz": { color:"#546e82", text:"Mgły nad rzeką i ślady dawnych duchów.", monsters:["Goblin","Szkielet","Duch"], resources:["crystal","ruin","well","chest","shrine"] },
+  "Bagna": { color:"#606b45", text:"Trzęsawiska, grzyby i niebezpieczne stworzenia.", monsters:["Ghoul","Gargulec","Mumia"], resources:["mushroom","herb","well","ruin","shrine"] },
+  "Zaklęty Las": { color:"#4d526f", text:"Pradawna magia, kryształy i potężne bestie.", monsters:["Ork","Trol","Minotaur","Wampir","Wilkołak"], resources:["crystal","mushroom","shrine","ruin","chest"] },
+  "Lochy": { color:"#61594f", text:"Kamienne ruiny skrywające wejście do podziemi.", monsters:[], resources:["ore","chest","camp"] }
 };
-
-function selectMapLocation(location) {
-  selectedMapLocation = location;
-
-  document.querySelectorAll(".map-location").forEach(button => {
-    button.classList.toggle(
-      "selected",
-      button.dataset.location === selectedMapLocation
-    );
-  });
-
-  const price = travelPrices[state.currentLocation]?.[location];
-
-  if (location === state.currentLocation) {
-    $("mapMessage").textContent = `Jesteś już w lokacji: ${location}.`;
-  } else if (price === undefined) {
-    $("mapMessage").textContent =
-      `Cena podróży do lokacji ${location} nie została jeszcze ustalona.`;
-  } else {
-    $("mapMessage").textContent =
-      `Podróż do lokacji ${location} będzie kosztować ${price} złota.`;
-  }
-}
-
-function openWorldMap() {
-  updateMapLocations();
-  const dungeonButton = document.querySelector('.map-location[data-location="Lochy"]');
-  dungeonButton.textContent = `⏳ Lochy poziom ${state.dungeonLevel}`;
-  $("worldMapModal").hidden = false;
-  $("currentLocationText").textContent = state.currentLocation;
-  selectMapLocation(state.currentLocation);
-}
-
-function closeWorldMap() {
-  $("worldMapModal").hidden = true;
-}
-
-$("mapOpenBtn").addEventListener("click", openWorldMap);
-$("mapCloseBtn").addEventListener("click", closeWorldMap);
-
-const exploreCanvas = $("exploreCanvas");
-const exploreCtx = exploreCanvas.getContext("2d");
-const exploreMapImage = new Image();
-exploreMapImage.src = "images/mapa-gor-popiolu.png";
-
-const exploreTileSize = 64;
-let exploreCols = 1;
-let exploreRows = 1;
-let explorePlayer = { x: 0, y: 0 };
-let exploreStarted = false;
-
-exploreMapImage.onload = () => {
-  exploreCols = Math.ceil(exploreMapImage.naturalWidth / exploreTileSize);
-  exploreRows = Math.ceil(exploreMapImage.naturalHeight / exploreTileSize);
-
-  if (!exploreStarted) {
-    explorePlayer = {
-      x: Math.floor(exploreCols / 2),
-      y: Math.floor(exploreRows / 2)
-    };
-    exploreStarted = true;
-  }
-
-  drawExploreMap();
+// Jawne pola kolizji. Mosty przez pasy wody są zawsze przejezdne.
+// To warstwa mechaniki, a nie odczyt pikseli z mapy.
+const WORLD_BARRIERS = new Map([
+  ["12,4","skały"],["13,4","skały"],["14,4","skały"],["13,5","skały"],
+  ["7,15","góry"],["7,16","góry"],["8,16","góry"],
+  ["27,16","głębokie bagno"],["28,16","głębokie bagno"],["28,17","głębokie bagno"],
+  ["15,19","woda"],["16,19","woda"],["18,19","woda"],["19,19","woda"]
+]);
+const WORLD_BRIDGES = new Set(["17,19"]);
+const NODE_INFO = {
+  herb:{icon:"🌿", label:"Zioła lecznicze", item:"Zioła lecznicze", renewable:true},
+  mushroom:{icon:"🍄", label:"Grzyby alchemiczne", item:"Grzyb alchemiczny", renewable:true},
+  crystal:{icon:"💎", label:"Kryształ many", item:"Kryształ many", renewable:true},
+  tree:{icon:"🌳", label:"Drzewo", item:"Drewno", tool:"Siekiera", renewable:true},
+  ore:{icon:"⛏", label:"Złoże żelaza", item:"Ruda żelaza", tool:"Kilof", renewable:true},
+  chest:{icon:"📦", label:"Ukryta skrzynia"},
+  ruin:{icon:"🏛", label:"Zapomniane ruiny"},
+  well:{icon:"💧", label:"Stara studnia"},
+  camp:{icon:"⛺", label:"Obozowisko"},
+  shrine:{icon:"✨", label:"Kapliczka"},
+  merchant:{icon:"🎒", label:"Wędrowny kupiec"},
+  monster:{icon:"⚔", label:"Patrol potworów", renewable:true}
 };
-
-function drawExploreMap() {
-  if (!exploreMapImage.complete || !exploreMapImage.naturalWidth) return;
-
-  const ctx = exploreCtx;
-  const canvas = exploreCanvas;
-  const tile = exploreTileSize;
-  const offsetX = canvas.width / 2 - (explorePlayer.x * tile + tile / 2);
-  const offsetY = canvas.height / 2 - (explorePlayer.y * tile + tile / 2);
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#171612";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.drawImage(
-    exploreMapImage,
-    offsetX, offsetY,
-    exploreMapImage.naturalWidth, exploreMapImage.naturalHeight
-  );
-
-  ctx.strokeStyle = "rgba(255,255,255,0.55)";
-  ctx.lineWidth = 1;
-
-  for (let x = 0; x <= exploreCols; x++) {
-    const screenX = offsetX + x * tile;
-    ctx.beginPath();
-    ctx.moveTo(screenX, offsetY);
-    ctx.lineTo(screenX, offsetY + exploreRows * tile);
-    ctx.stroke();
-  }
-
-  for (let y = 0; y <= exploreRows; y++) {
-    const screenY = offsetY + y * tile;
-    ctx.beginPath();
-    ctx.moveTo(offsetX, screenY);
-    ctx.lineTo(offsetX + exploreCols * tile, screenY);
-    ctx.stroke();
-  }
-
-  const centerX = canvas.width / 2;
-  const centerY = canvas.height / 2;
-
-  ctx.fillStyle = "#ffe08a";
-  ctx.fillRect(centerX - tile / 2 + 3, centerY - tile / 2 + 3, tile - 6, tile - 6);
-
-  ctx.font = "30px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#171612";
-  ctx.fillText("♞", centerX, centerY - 6);
-
-  ctx.font = "10px sans-serif";
-  ctx.fillText("JacekJocek", centerX, centerY + 18);
+const worldKey = (x,y) => x + "," + y;
+const inWorld = (x,y) => Number.isInteger(x) && Number.isInteger(y) && x>=0 && y>=0 && x<WORLD_COLS && y<WORLD_ROWS;
+const atLandmark = (x,y) => Object.keys(WORLD_LOCATIONS).find(n => WORLD_LOCATIONS[n].x === x && WORLD_LOCATIONS[n].y === y);
+function nearbyLandmark(x,y) {
+  // Bez teleportacji między regionami: nazwana okolica ma promień dwóch pól.
+  return Object.keys(WORLD_LOCATIONS).filter(n => {
+    const p = WORLD_LOCATIONS[n]; return Math.abs(x-p.x)+Math.abs(y-p.y)<=2;
+  }).sort((a,b) => distanceTo(a,x,y)-distanceTo(b,x,y))[0] || null;
 }
-
-function moveExplorePlayer(direction) {
-  const moves = {
-    up: [0, -1],
-    down: [0, 1],
-    left: [-1, 0],
-    right: [1, 0]
-  };
-
-  const [dx, dy] = moves[direction];
-  const nextX = explorePlayer.x + dx;
-  const nextY = explorePlayer.y + dy;
-
-  if (
-  nextX < 2 ||
-  nextX >= exploreCols - 2 ||
-  nextY < 2 ||
-  nextY >= exploreRows - 2
-) {
-  $("exploreMessage").textContent = "Ta część mapy jest zablokowana.";
-  return;
+function distanceTo(n,x,y) { const p=WORLD_LOCATIONS[n]; return Math.abs(x-p.x)+Math.abs(y-p.y); }
+function nearestLandmark(x,y) {
+  return Object.keys(WORLD_LOCATIONS).sort((a,b)=>distanceTo(a,x,y)-distanceTo(b,x,y))[0];
 }
-
-  explorePlayer = { x: nextX, y: nextY };
-  $("exploreMessage").textContent = "Poruszaj się strzałkami albo przyciskami.";
-  drawExploreMap();
-}
-
-$("exploreUnknownBtn").addEventListener("click", () => {
-  $("exploreModal").hidden = false;
-  drawExploreMap();
-});
-
-$("exploreCloseBtn").addEventListener("click", () => {
-  $("exploreModal").hidden = true;
-});
-
-document.querySelectorAll("[data-explore-move]").forEach(button => {
-  button.addEventListener("click", () => {
-    moveExplorePlayer(button.dataset.exploreMove);
-  });
-});
-
-document.addEventListener("keydown", event => {
-  if ($("exploreModal").hidden) return;
-
-  const key = event.key.toLowerCase();
-  const keys = {
-    ArrowUp: "up",
-    ArrowDown: "down",
-    ArrowLeft: "left",
-    ArrowRight: "right",
-    w: "up",
-    s: "down",
-    a: "left",
-    d: "right"
-  };
-
-  if (!keys[key]) return;
-  event.preventDefault();
-  moveExplorePlayer(keys[key]);
-});
-
-
-$("worldMapModal").addEventListener("click", event => {
-  if (event.target === $("worldMapModal")) closeWorldMap();
-});
-
-document.querySelectorAll(".map-location").forEach(button => {
-  button.addEventListener("click", () => {
-    if (button.disabled) return;
-
-    if (button.dataset.location === "Lochy") {
-      closeWorldMap();
-      openDungeon();
-    } else {
-      selectMapLocation(button.dataset.location);
+function canStand(x,y) { return inWorld(x,y) && !WORLD_BARRIERS.has(worldKey(x,y)); }
+const worldNodes = new Map();
+// Deterministyczne punkty zainteresowania wokół każdej lokacji; nigdy na znaczniku.
+const offsets = [[1,1],[-1,1],[1,-1],[-1,-1],[0,2],[0,-2],[2,0],[-2,0],[2,1],[-2,-1],[1,2],[-1,-2]];
+for (const [region, data] of Object.entries(WORLD_REGIONS)) {
+  const pos = WORLD_LOCATIONS[region];
+  const types = [...data.resources, ...(data.monsters.length ? ["monster","monster"] : [])];
+  let slot=0;
+  for (const kind of types) {
+    while (slot<offsets.length) {
+      const [dx,dy] = offsets[slot++], x=pos.x+dx, y=pos.y+dy, key=worldKey(x,y);
+      if (!canStand(x,y) || atLandmark(x,y) || worldNodes.has(key) || nearestLandmark(x,y)!==region) continue;
+      worldNodes.set(key,{kind,region,x,y,enemy:kind==="monster"?data.monsters[(slot-1)%data.monsters.length]:null});
+      break;
     }
+  }
+}
+
+function ensureExploration() {
+  const old = state.exploration;
+  if (!WORLD_LOCATIONS[state.currentLocation]) state.currentLocation="Polana";
+  const origin=WORLD_LOCATIONS[state.currentLocation];
+  if (!old || old.version!==1) {
+    state.exploration={version:1,x:origin.x,y:origin.y,
+      discovered:[...new Set(["Polana",state.currentLocation])],seen:[],steps:0,used:{},progress:{},tools:{}};
+  }
+  const e=state.exploration;
+  if (!canStand(e.x,e.y)) {e.x=origin.x;e.y=origin.y;}
+  e.discovered=Array.isArray(e.discovered)?[...new Set(["Polana",...e.discovered.filter(n=>WORLD_LOCATIONS[n])])]:["Polana",state.currentLocation];
+  if (!e.discovered.includes(state.currentLocation)) e.discovered.push(state.currentLocation);
+  if (!Array.isArray(e.seen)) e.seen=[];
+  if (!Number.isSafeInteger(e.steps)||e.steps<0) e.steps=0;
+  for (const key of ["used","progress","tools"]) if (!e[key]||typeof e[key]!=="object"||Array.isArray(e[key])) e[key]={};
+  revealWorld();
+  return e;
+}
+function revealWorld() {
+  const e=state.exploration, seen=new Set(e.seen);
+  for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++)
+    if(inWorld(e.x+dx,e.y+dy)) seen.add(worldKey(e.x+dx,e.y+dy));
+  e.seen=[...seen];
+}
+function arriveAt(location) {
+  const e=state.exploration, p=WORLD_LOCATIONS[location];
+  e.x=p.x; e.y=p.y; state.currentLocation=location;
+  if (!e.discovered.includes(location)) e.discovered.push(location);
+  revealWorld();
+}
+function nearCurrentLocation() {
+  const e=state.exploration;
+  return nearbyLandmark(e.x,e.y)===state.currentLocation;
+}
+function worldPositionLabel() {
+  const e=state.exploration;
+  if(!e) return state.currentLocation;
+  const near=nearbyLandmark(e.x,e.y);
+  if(near===state.currentLocation) return near;
+  if(near && e.discovered.includes(near)) return "Szlak — okolice "+near;
+  return "Szlak — ostatnia lokacja: "+state.currentLocation;
+}
+function isAt(location) {
+  const p=WORLD_LOCATIONS[location],e=state.exploration;
+  return !!p&&e.x===p.x&&e.y===p.y;
+}
+function mapAvailable() {
+  return !combatActive && $("townPanel").hidden && $("startScreen").hidden &&
+    ["dungeonModal","dungeonWinModal","equipmentModal","spellModal","purchaseModal","alchemyModal","alchemyPicker","alchemyMessageModal"].every(id=>$(id).hidden);
+}
+function refreshTravelControls() {
+  const e=ensureExploration();
+  const accessible=!combatActive && $("townPanel").hidden;
+  $("exploreUnknownBtn").disabled=!accessible;
+  $("exploreEntryBtn").disabled=!accessible;
+  $("mapOpenBtn").disabled=!accessible;
+  $("exploreBtn").disabled=!accessible||exploreCoolingDown||!nearCurrentLocation()||state.level<locationMinLevel[state.currentLocation]||state.currentLocation==="Lochy";
+  $("exploreBtn").title=nearCurrentLocation()?"Przeszukuj swoją okolicę":"Wróć do odkrytej lokacji, aby przeszukać okolicę.";
+  if (!accessible || !isAt("Polana")&&!isAt("Krań")) {
+    // Pozostałe osady wciąż można napotkać podczas przeszukiwania okolicy.
+    if (!nearCurrentLocation()) $("enterTownBtn").hidden=true;
+  } else $("enterTownBtn").hidden=false;
+}
+const exploreCanvas=$("exploreCanvas"), exploreCtx=exploreCanvas.getContext("2d");
+const worldCanvas=$("worldMapCanvas"), worldCtx=worldCanvas.getContext("2d");
+const exploreMapImage=new Image(), exploreHeroImage=new Image();
+let mapImageReady=false, heroImageReady=false, selectedMapLocation="Polana", explorationBattleKey=null;
+exploreMapImage.onload=()=>{mapImageReady=true; if(!$("exploreModal").hidden)drawExploreMap(); if(!$("worldMapModal").hidden)drawWorldOverview();};
+exploreMapImage.onerror=()=>{mapImageReady=false; if(!$("exploreModal").hidden)drawExploreMap(); if(!$("worldMapModal").hidden)drawWorldOverview();};
+exploreMapImage.src="images/mapa-gor-popiolu.png";
+exploreHeroImage.onload=()=>{heroImageReady=true;if(!$("exploreModal").hidden)drawExploreMap();};
+exploreHeroImage.src="images/rycerz.png";
+
+function nodeReady(node,key) {
+  const e=state.exploration;
+  return !Object.prototype.hasOwnProperty.call(e.used,key) ||
+    (NODE_INFO[node.kind].renewable && e.steps>=e.used[key]);
+}
+function paintWorld(ctx, ox,oy,sx,sy,detailed) {
+  const e=state.exploration,seen=new Set(e.seen), W=WORLD_COLS*sx,H=WORLD_ROWS*sy;
+  ctx.fillStyle="#151b15";ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  if(mapImageReady) ctx.drawImage(exploreMapImage,ox,oy,W,H);
+  else {
+    for(let y=0;y<WORLD_ROWS;y++)for(let x=0;x<WORLD_COLS;x++){
+      ctx.fillStyle=WORLD_REGIONS[nearestLandmark(x,y)].color;
+      ctx.fillRect(ox+x*sx,oy+y*sy,sx+0.5,sy+0.5);
+    }
+    // Prosty schemat zastępczy, działa również bez folderu images.
+    ctx.save();ctx.strokeStyle="#b39a69";ctx.lineWidth=Math.max(2,sx*.10);ctx.setLineDash([sx*.28,sx*.18]);
+    for(const [a,b] of [["Polana","Puszcza"],["Polana","Krań"],["Polana","Bagna"],["Puszcza","Lochy"],["Krań","Zaklęty Las"],["Lochy","Rzeka Dusz"],["Zaklęty Las","Rzeka Dusz"]]){
+      const p=WORLD_LOCATIONS[a],q=WORLD_LOCATIONS[b];
+      ctx.beginPath();ctx.moveTo(ox+(p.x+.5)*sx,oy+(p.y+.5)*sy);ctx.lineTo(ox+(q.x+.5)*sx,oy+(q.y+.5)*sy);ctx.stroke();
+    }ctx.restore();
+  }
+  for(let y=0;y<WORLD_ROWS;y++)for(let x=0;x<WORLD_COLS;x++){
+    const key=worldKey(x,y),left=ox+x*sx,top=oy+y*sy;
+    if(!seen.has(key)){ctx.fillStyle="#111712";ctx.fillRect(left,top,sx+.5,sy+.5);continue;}
+    const close=Math.max(Math.abs(x-e.x),Math.abs(y-e.y))<=2;
+    if(!close){ctx.fillStyle="rgba(13,18,14,.32)";ctx.fillRect(left,top,sx,sy);}
+    if(detailed){ctx.strokeStyle="rgba(238,233,216,.14)";ctx.lineWidth=1;ctx.strokeRect(left,top,sx,sy);}
+    if(WORLD_BARRIERS.has(key)){
+      ctx.fillStyle="rgba(33,38,43,.75)";ctx.fillRect(left,top,sx,sy);
+      if(detailed) drawGlyph(ctx,WORLD_BARRIERS.get(key)==="woda"?"≈":"▲",left+sx/2,top+sy/2,sx*.4,"#e3cfb0");
+    }else if(WORLD_BRIDGES.has(key)&&detailed) drawGlyph(ctx,"═",left+sx/2,top+sy/2,sx*.50,"#e4bd69");
+    if(detailed && worldNodes.has(key)){
+      const n=worldNodes.get(key);
+      if(nodeReady(n,key)&&state.level>=locationMinLevel[n.region]){
+        ctx.fillStyle="rgba(24,28,21,.78)";ctx.fillRect(left+sx*.17,top+sy*.17,sx*.66,sy*.66);
+        drawGlyph(ctx,NODE_INFO[n.kind].icon,left+sx/2,top+sy/2,sx*.48,"#eee9d8");
+      }
+    }
+  }
+}
+function drawGlyph(ctx,g,x,y,size,color) {
+  ctx.font=Math.round(size)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=color;ctx.fillText(g,x,y);
+}
+function drawExploreMap() {
+  const e=ensureExploration(),ctx=exploreCtx,canvas=exploreCanvas,tile=64;
+  const ox=canvas.width/2-(e.x+.5)*tile,oy=canvas.height/2-(e.y+.5)*tile;
+  paintWorld(ctx,ox,oy,tile,tile,true);
+  const seen=new Set(e.seen);
+  for(const [name,p] of Object.entries(WORLD_LOCATIONS)){
+    if(!seen.has(worldKey(p.x,p.y)))continue;
+    const cx=ox+(p.x+.5)*tile,cy=oy+(p.y+.5)*tile;
+    ctx.fillStyle=e.discovered.includes(name)?"#375747":"#383125";
+    ctx.fillRect(cx-26,cy-26,52,52);
+    drawGlyph(ctx,state.level<locationMinLevel[name]?"🔒":e.discovered.includes(name)?p.label.split(" ")[0]:"?",cx,cy-8,25,"#ead69a");
+    drawGlyph(ctx,e.discovered.includes(name)?name:"Nieznane",cx,cy+18,10,"#f0e2ba");
+  }
+  const cx=canvas.width/2,cy=canvas.height/2;
+  ctx.save();ctx.strokeStyle="#ffe08a";ctx.lineWidth=3;ctx.strokeRect(cx-29,cy-29,58,58);
+  ctx.fillStyle="rgba(23,24,17,.75)";ctx.fillRect(cx-19,cy-26,38,45);
+  if(heroImageReady) {
+    const scale=Math.min(36/exploreHeroImage.naturalWidth,43/exploreHeroImage.naturalHeight);
+    const w=exploreHeroImage.naturalWidth*scale,h=exploreHeroImage.naturalHeight*scale;
+    ctx.drawImage(exploreHeroImage,cx-w/2,cy-5-h/2,w,h);
+  } else drawGlyph(ctx,"♞",cx,cy-5,33,"#ffe08a");
+  drawGlyph(ctx,"Ty",cx,cy+21,11,"#ffe08a");ctx.restore();
+  $("explorePosition").textContent=worldPositionLabel()+" • pole "+(e.x+1)+"/"+(e.y+1)+" • odkryto "+e.discovered.length+"/"+Object.keys(WORLD_LOCATIONS).length+" lokacji";
+  $("exploreProgress").textContent=e.seen.length+" / "+(WORLD_COLS*WORLD_ROWS)+" pól odkrytych";
+  $("exploreMapFallback").hidden=mapImageReady;
+  renderInteraction();
+}
+function drawWorldOverview() {
+  const e=ensureExploration(),sx=worldCanvas.width/WORLD_COLS,sy=worldCanvas.height/WORLD_ROWS;
+  paintWorld(worldCtx,0,0,sx,sy,false);
+  const pin=$("worldPlayerMarker");
+  pin.style.left=((e.x+.5)/WORLD_COLS*100)+"%";pin.style.top=((e.y+.5)/WORLD_ROWS*100)+"%";
+  $("worldMapFallback").hidden=mapImageReady;
+}
+function updateMapLocations() {
+  const e=ensureExploration();
+  document.querySelectorAll(".map-location").forEach(button=>{
+    const location=button.dataset.location,p=WORLD_LOCATIONS[location],discovered=e.discovered.includes(location),locked=state.level<locationMinLevel[location];
+    button.style.left=((p.x+.5)/WORLD_COLS*100)+"%";button.style.top=((p.y+.5)/WORLD_ROWS*100)+"%";
+    button.classList.toggle("map-undiscovered",!discovered);
+    button.classList.toggle("map-current",isAt(location));
+    button.replaceChildren();
+    const name=document.createElement("span");
+    name.textContent=discovered?(location==="Lochy"?"⏳ Lochy":p.label):(locked?"🔒 Nieznane":"? Nieznane");
+    const detail=document.createElement("small");
+    detail.textContent=discovered?(locked?"od "+locationMinLevel[location]+" lvl":location==="Lochy"?"poziom "+state.dungeonLevel:"odkryte"):"od "+locationMinLevel[location]+" lvl";
+    button.append(name,detail);
   });
+}
+function travelCost(destination){
+  if(destination===state.currentLocation)return isAt(destination)?0:5;
+  return travelPrices[state.currentLocation]?.[destination];
+}
+function selectMapLocation(location) {
+  selectedMapLocation=location;
+  const e=state.exploration, discovered=e.discovered.includes(location),locked=state.level<locationMinLevel[location],price=travelCost(location);
+  document.querySelectorAll(".map-location").forEach(b=>b.classList.toggle("selected",b.dataset.location===location));
+  const btn=$("travelBtn");
+  btn.textContent=location==="Lochy"&&isAt(location)?"Wejdź do lochów":"Szybka podróż";
+  let reason="";
+  if(locked)reason="Wymagany poziom: "+locationMinLevel[location]+".";
+  else if(!discovered)reason="Najpierw dotrzyj do tego miejsca pieszo.";
+  else if(isAt(location)&&location!=="Lochy")reason="Jesteś już na miejscu.";
+  else if(price===undefined)reason="Brak ustalonej ceny.";
+  else if(state.gold<price)reason="Podróż kosztuje "+price+" złota. Masz "+state.gold+".";
+  else reason=location==="Lochy"&&isAt(location)?"Możesz wejść do podziemi.":WORLD_REGIONS[location].text+" Podróż: "+price+" złota.";
+  $("mapMessage").textContent=(discovered?location+": ":"Nieodkryte miejsce: ")+reason;
+  btn.disabled=locked||!discovered||(isAt(location)&&location!=="Lochy")||price===undefined||state.gold<price;
+}
+function openWorldMap() {
+  if(!mapAvailable()||!$("exploreModal").hidden)return;
+  ensureExploration();$("worldMapModal").hidden=false;
+  $("currentLocationText").textContent=worldPositionLabel();
+  updateMapLocations();drawWorldOverview();selectMapLocation(state.currentLocation);
+}
+function closeWorldMap(){$("worldMapModal").hidden=true;}
+$("mapOpenBtn").addEventListener("click",openWorldMap);
+$("mapCloseBtn").addEventListener("click",closeWorldMap);
+$("worldMapModal").addEventListener("click",e=>{if(e.target===$("worldMapModal"))closeWorldMap();});
+document.querySelectorAll(".map-location").forEach(b=>b.addEventListener("click",()=>selectMapLocation(b.dataset.location)));
+$("mapWalkBtn").addEventListener("click",()=>{closeWorldMap();openExploration();});
+function openExploration(message) {
+  if(!mapAvailable()||!$("worldMapModal").hidden)return;
+  ensureExploration();$("exploreModal").hidden=false;
+  $("exploreMessage").textContent=typeof message==="string"?message:"Strzałki / WASD: ruch. E: interakcja. Odkrywaj znaczniki na mapie.";
+  drawExploreMap();
+}
+function closeExploration() {
+  $("exploreModal").hidden=true;
+  render();
+}
+function moveExplorePlayer(direction) {
+  if($("exploreModal").hidden||!mapAvailable())return;
+  const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},move=moves[direction];
+  if(!move)return;
+  const e=state.exploration,nx=e.x+move[0],ny=e.y+move[1],key=worldKey(nx,ny);
+  if(!canStand(nx,ny)){
+    $("exploreMessage").textContent=WORLD_BARRIERS.has(key)?"Nie przejdziesz: "+WORLD_BARRIERS.get(key)+".":"Koniec mapy.";
+    return;
+  }
+  const landmark=atLandmark(nx,ny);
+  if(landmark&&state.level<locationMinLevel[landmark]){
+    $("exploreMessage").textContent="Wejście wymaga poziomu "+locationMinLevel[landmark]+". Możesz ominąć to miejsce.";
+    return;
+  }
+  e.x=nx;e.y=ny;e.steps++;
+  const first=landmark&&!e.discovered.includes(landmark);
+  if(landmark){
+    state.currentLocation=landmark;
+    if(first) e.discovered.push(landmark);
+  }
+  revealWorld();
+  const node=worldNodes.get(key);
+  let msg=first?"Odkrywasz: "+landmark+"! Odblokowano szybką podróż. "+addExperience(10):
+    landmark?WORLD_REGIONS[landmark].text:"Wędrujesz przez Góry Popiołu.";
+  if(node&&nodeReady(node,key)&&state.level>=locationMinLevel[node.region])msg=NODE_INFO[node.kind].label+" — naciśnij E, aby zbadać.";
+  state.story=msg; $("exploreMessage").textContent=msg;
+  $("enterTownBtn").hidden=true;
+  render();drawExploreMap();
+}
+function getToolWear(tool) {
+  const e=state.exploration,count=state.inventory.filter(i=>i===tool).length;
+  let wear=Array.isArray(e.tools[tool])?e.tools[tool]:[];
+  wear=wear.slice(0,count).map(n=>Number.isFinite(n)?clamp(Math.trunc(n),0,25):25);
+  while(wear.length<count)wear.push(25);
+  e.tools[tool]=wear;return wear;
+}
+function useWorldTool(tool){
+  const wear=getToolWear(tool),i=wear.findIndex(n=>n>0);
+  if(i<0)return null;
+  wear[i]--;return wear[i];
+}
+function renderInteraction(){
+  const e=state.exploration,key=worldKey(e.x,e.y),node=worldNodes.get(key),landmark=atLandmark(e.x,e.y),btn=$("exploreInteractBtn");
+  btn.disabled=false;
+  if(landmark==="Lochy"){btn.textContent="E • Wejdź do lochów";return;}
+  if(landmark==="Polana"||landmark==="Krań"){btn.textContent="E • Wejdź do osady";return;}
+  if(!node||!nodeReady(node,key)||state.level<locationMinLevel[node.region]){
+    btn.textContent="E • Zbadaj pole";btn.disabled=true;return;
+  }
+  const info=NODE_INFO[node.kind];
+  btn.textContent="E • "+info.label+(info.tool?" ("+(e.progress[key]||0)+"/3)":"");
+}
+function interactWorld(){
+  if($("exploreModal").hidden||!mapAvailable())return;
+  const e=state.exploration,key=worldKey(e.x,e.y),node=worldNodes.get(key),landmark=atLandmark(e.x,e.y);
+  if(landmark==="Lochy"){closeExploration();openDungeon();return;}
+  if(landmark==="Polana"||landmark==="Krań"){closeExploration();enterTown();return;}
+  if(!node||!nodeReady(node,key)||state.level<locationMinLevel[node.region])return;
+  const info=NODE_INFO[node.kind];
+  let message="",complete=true;
+  if(info.tool){
+    const wear=useWorldTool(info.tool);
+    if(wear===null){$("exploreMessage").textContent="Potrzebujesz sprawnego narzędzia: "+info.tool+". Kupisz je u kowala.";return;}
+    e.progress[key]=(e.progress[key]||0)+1;
+    message=info.tool+": "+wear+"/25 wytrzymałości. ";
+    if(e.progress[key]<3){complete=false;message+="Praca: "+e.progress[key]+"/3. Użyj E ponownie.";}
+    else {state.inventory.push(info.item,info.item);message+="Zdobywasz 2 × "+info.item+".";delete e.progress[key];}
+  }else if(info.item){state.inventory.push(info.item);message="Zbierasz: "+info.item+".";}
+  else if(node.kind==="chest"){const gold=5+Math.floor(Math.random()*7);state.gold+=gold;message="Otwierasz skrzynię. Zdobywasz "+gold+" złota.";}
+  else if(node.kind==="ruin"){message="Badasz starożytne znaki. "+addExperience(15);}
+  else if(node.kind==="well"){const hp=Math.min(8,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Studnia pozostaje na później.";return;}state.hp+=hp;message="Woda przywraca "+hp+" HP.";}
+  else if(node.kind==="camp"){const hp=Math.min(6,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Możesz tu odpocząć później.";return;}state.hp+=hp;message="Odpoczywasz przy ognisku. Odzyskujesz "+hp+" HP.";}
+  else if(node.kind==="shrine"){const mp=Math.min(10,state.maxMana-state.mana);if(!mp){$("exploreMessage").textContent="Masz pełną manę. Kapliczka pozostaje na później.";return;}state.mana+=mp;message="Kapliczka przywraca "+mp+" many.";}
+  else if(node.kind==="merchant"){
+    if(state.gold<8){$("exploreMessage").textContent="Kupiec oferuje miksturę leczenia za 8 złota. Nie stać Cię.";return;}
+    if(!confirm("Kupić miksturę leczenia za 8 złota?"))return;
+    state.gold-=8;state.inventory.push("Mikstura leczenia");message="Kupujesz miksturę leczenia za 8 złota.";
+  }else if(node.kind==="monster"){
+    if(!confirm("Na szlaku czai się "+node.enemy+". Czy chcesz rozpocząć walkę?"))return;
+    explorationBattleKey=key;closeExploration();startCombat(node.enemy);return;
+  }
+  if(complete)e.used[key]=info.renewable?e.steps+80:-1;
+  state.story=message;$("exploreMessage").textContent=message;
+  render();drawExploreMap();
+}
+$("exploreUnknownBtn").addEventListener("click",()=>openExploration());
+$("exploreEntryBtn").addEventListener("click",()=>openExploration());
+$("exploreCloseBtn").addEventListener("click",closeExploration);
+$("exploreInteractBtn").addEventListener("click",interactWorld);
+$("exploreOverviewBtn").addEventListener("click",()=>{closeExploration();openWorldMap();});
+document.querySelectorAll("[data-explore-move]").forEach(b=>b.addEventListener("click",()=>moveExplorePlayer(b.dataset.exploreMove)));
+document.addEventListener("keydown",event=>{
+  if($("exploreModal").hidden)return;
+  if(event.ctrlKey||event.metaKey||event.altKey)return;
+  const key=event.key.toLowerCase(),keys={arrowup:"up",arrowdown:"down",arrowleft:"left",arrowright:"right",w:"up",s:"down",a:"left",d:"right"};
+  if(keys[key]){event.preventDefault();moveExplorePlayer(keys[key]);}
+  else if(key==="e"&&!event.repeat){event.preventDefault();interactWorld();}
+  else if(key==="escape"){event.preventDefault();closeExploration();}
 });
+
+
 let dungeonVisited = new Set();
 let dungeonRocks = new Set();
 let dungeonGold = new Map();
@@ -2240,6 +2409,7 @@ let dungeonDoorCell = null;
 let dungeonHasKey = false;
 
 function openDungeon() {
+  if (combatActive || !state.exploration || !isAt("Lochy") || !$("townPanel").hidden) return;
   if (dungeonCooldown) {
     $("dungeonWinModal").hidden = false;
     return;
@@ -2633,65 +2803,38 @@ const travelPrices = {
 };
     
 $("travelBtn").addEventListener("click", () => {
-  const destination = selectedMapLocation;
-  const requiredLevel = locationMinLevel[destination] ?? 0;
-
-  if (state.level < requiredLevel) {
-    $("mapMessage").textContent =
-      `Ta lokacja jest dostępna od poziomu ${requiredLevel}. Twój poziom: ${state.level}.`;
+  if ($("worldMapModal").hidden || !mapAvailable()) return;
+  const destination=selectedMapLocation,e=ensureExploration();
+  if (!e.discovered.includes(destination)||state.level<locationMinLevel[destination]) {
+    selectMapLocation(destination); return;
+  }
+  if (isAt(destination)) {
+    if(destination==="Lochy"){closeWorldMap();openDungeon();}
     return;
   }
-
-  if (destination === state.currentLocation) {
-    $("mapMessage").textContent = "Jesteś już w tej lokacji.";
-    return;
-  }
-
-  const price = travelPrices[state.currentLocation]?.[destination];
-
-  if (price === undefined) {
-    $("mapMessage").textContent =
-      "Cena podróży na tej trasie nie została jeszcze ustalona.";
-    return;
-  }
-
-  if (state.gold < price) {
-    $("mapMessage").textContent =
-      `Podróż kosztuje ${price} złota, a masz tylko ${state.gold}.`;
-    return;
-  }
-
-  state.gold -= price;
-  state.currentLocation = destination;
-  state.story =
-    `Płacisz ${price} złota i docierasz do lokacji: ${destination}.`;
-
-  $("currentLocationText").textContent = state.currentLocation;
-  closeWorldMap();
-  render();
+  const price=travelCost(destination);
+  if(price===undefined||state.gold<price){selectMapLocation(destination);return;}
+  state.gold-=price;arriveAt(destination);
+  state.story=`Płacisz ${price} złota i docierasz do lokacji: ${destination}.`;
+  $("enterTownBtn").hidden=true;
+  closeWorldMap();render();
 });
 
 document.addEventListener("keydown", event => {
   if ($("worldMapModal").hidden) return;
-
-  const nextLocation = mapRoutes[selectedMapLocation]?.[event.key];
-
-  if (nextLocation) {
-    event.preventDefault();
-    selectMapLocation(nextLocation);
-    return;
-  }
-
-  if (event.key === "Enter") {
-    event.preventDefault();
-    $("travelBtn").click();
-  }
-
-  if (event.key === "Escape") {
-    closeWorldMap();
-  }
+  const key=event.key;
+  if(key==="Escape"){event.preventDefault();closeWorldMap();return;}
+  if(key==="Enter"&&event.target.tagName!=="BUTTON"){event.preventDefault();$("travelBtn").click();return;}
+  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(!dirs[key])return;
+  event.preventDefault();
+  const p=WORLD_LOCATIONS[selectedMapLocation],[dx,dy]=dirs[key];
+  const options=Object.keys(WORLD_LOCATIONS).filter(name=>{
+    const q=WORLD_LOCATIONS[name];return (q.x-p.x)*dx+(q.y-p.y)*dy>0;
+  }).sort((a,b)=>distanceTo(a,p.x,p.y)-distanceTo(b,p.x,p.y));
+  if(options.length)selectMapLocation(options[0]);
 });
-    
+
 $("equipmentOpenBtn").addEventListener("click", openEquipment);
 $("equipmentCloseBtn").addEventListener("click", closeEquipment);
 
@@ -2907,7 +3050,10 @@ function generateTownStock() {
 }
     
 function enterTown() {
+  if(combatActive || !$("exploreModal").hidden || !$("worldMapModal").hidden) return;
   generateTownStock();
+  $("exploreUnknownBtn").disabled=true;
+  $("mapOpenBtn").disabled=true;
   $("exploreBtn").hidden = true;
   $("enterTownBtn").hidden = true;
 
@@ -3179,6 +3325,39 @@ if (item.includes("[Atak+1]")) {
     $("shopPlayerItems").appendChild(li);
   });
 }
+
+  if (shopName === "Kowal") {
+    const tools = ["Siekiera","Kilof","Młot Kowala"];
+    const repairHeading = document.createElement("li");
+    repairHeading.textContent = "Naprawa narzędzi (do 25/25)";
+    $("shopPlayerItems").appendChild(repairHeading);
+    let needsRepair = false;
+    for (const tool of tools) {
+      getToolWear(tool).forEach((wear,index) => {
+        if(wear>=25)return;
+        needsRepair=true;
+        const price=Math.ceil((25-wear)/5);
+        const row=document.createElement("li");
+        const button=document.createElement("button");
+        button.textContent=tool+" "+(index+1)+" — "+wear+"/25 → 25/25 ("+price+" złota)";
+        button.disabled=state.gold<price;
+        button.onclick=()=>{
+          if($("townPanel").hidden||$("shopInventory").hidden||$("shopTitle").textContent!=="Kowal:"||combatActive)return;
+          const current=getToolWear(tool);
+          if(current[index]!==wear||state.gold<price)return;
+          state.gold-=price;current[index]=25;
+          state.story="Kowal naprawia: "+tool+".";
+          render();openShop("Kowal");
+        };
+        row.appendChild(button);$("shopPlayerItems").appendChild(row);
+      });
+    }
+    if(!needsRepair){
+      const note=document.createElement("li");
+      note.textContent="Nie masz zużytych narzędzi do naprawy.";
+      $("shopPlayerItems").appendChild(note);
+    }
+  }
 
   const items = townStock[shopName] || [];
 
@@ -3557,6 +3736,10 @@ function startCombat(name = "Goblin", hp = null) {
   isDefending = false;
   berserkRollsLeft = 0;
   combatActive = true;
+  $("exploreUnknownBtn").disabled=true;
+  $("mapOpenBtn").disabled=true;
+  $("exploreModal").hidden=true;
+  $("worldMapModal").hidden=true;
   $("exploreBtn").disabled = true;
   $("fieldPotionBtn").disabled = true;
   $("attackBtn").disabled = false;
@@ -3663,7 +3846,21 @@ function finishCombat(message) {
   $("combatSpellBtn").disabled = true;
 
   state.story = message;
-render();
+  const wasWorldFight=explorationBattleKey!==null;
+  if(wasWorldFight){
+    const e=ensureExploration();
+    if(message.startsWith("Pokonujesz przeciwnika:"))e.used[explorationBattleKey]=e.steps+80;
+    explorationBattleKey=null;
+  }
+  if(message.startsWith("Przegrywasz walkę.")){
+    arriveAt("Polana");
+  }
+  render();
+  if(wasWorldFight){
+    $("combatPanel").hidden=true;
+    $("combatLayout").hidden=true;
+    if(!message.startsWith("Przegrywasz walkę."))openExploration(message);
+  }
 
 if (dungeonCombat) {
   const diedInDungeon = message.startsWith("Przegrywasz walkę.");
@@ -3908,7 +4105,8 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   goblinTurn();
 };
 $("exploreBtn").addEventListener("click", () => {
-  if (exploreCoolingDown) return;
+  if (exploreCoolingDown || combatActive || !$("townPanel").hidden || !nearCurrentLocation() ||
+      state.level<locationMinLevel[state.currentLocation] || state.currentLocation==="Lochy") return;
     state.mana = Math.min(state.maxMana, state.mana + 1);
     render();
   startExploreCooldown();
@@ -3919,7 +4117,7 @@ $("exploreBtn").addEventListener("click", () => {
       
 const locationMonsters = {
   "Polana": {
-    "Pająk": 35, "Wąż": 25, "Pszczoła": 25, "Wilk": 15
+    "Pająk": 60, "Wąż": 10, "Pszczoła": 25, "Wilk": 5
   },
   "Krań": {
     "Dżin": 60, "Harpia": 40
@@ -3943,7 +4141,7 @@ const locationMonsters = {
 // Potwór może pojawić się podczas wyprawy.
 const monsterChances = locationMonsters[state.currentLocation];
 
-if (monsterChances && Math.random() < 0.20) {
+if (monsterChances && Math.random() < (state.currentLocation==="Polana"?0.10:0.20)) {
   const roll = Math.random() * 100;
   let total = 0;
 
@@ -3963,7 +4161,7 @@ if (monsterChances && Math.random() < 0.20) {
   return;
 }
 
-$("enterTownBtn").hidden = true;
+$("enterTownBtn").hidden = !(isAt("Polana")||isAt("Krań"));
   let roll = Math.random() * 100;
 
 const adventure = adventures.find(item => {
@@ -3987,33 +4185,13 @@ if (adventure.reward === "spider") {
   startCombat("Pająk", 10);
   return;
 }
-    if (adventure.reward === "tree") {
-  const hasAxe = state.inventory.includes("Siekiera");
-
-  if (!hasAxe) {
-    state.story =
-      "Trafiasz na stare drzewo, ale nie masz siekiery, żeby je ściąć.";
-    render();
-    return;
-  }
-
-  const woodAmount = Math.floor(Math.random() * 4);
-
-  if (woodAmount === 0) {
-    state.story =
-      "Zabierasz się do ścinania drzewa, ale niestety jest spróchniałe w środku. Nie zdobywasz drewna.";
-  } else {
-    for (let i = 0; i < woodAmount; i++) {
-      state.inventory.push("Drewno");
+    if (adventure.reward === "tree" || adventure.reward === "Ruda żelaza") {
+      state.story = adventure.reward === "tree"
+        ? "Dostrzegasz odpowiednie drzewo w okolicy. Na mapie eksploracji znajdziesz oznaczone drzewa — użyj siekiery."
+        : "Dostrzegasz ślady rudy. Wyrusz w nieznane, aby wydobyć ją z oznaczonego złoża kilofem.";
+      render();
+      return;
     }
-
-    state.story =
-      `Ścinasz drzewo i zdobywasz ${woodAmount} ${woodAmount === 1 ? "kawałek" : "kawałki"} drewna.`;
-  }
-
-  render();
-  return;
-}
   const successChance = itemSuccessChances[adventure.reward];
 
 if (successChance !== undefined && Math.random() * 100 >= successChance) {
@@ -4290,6 +4468,15 @@ $("resetBtn").addEventListener("click", () => {
   if (!confirm("Na pewno rozpocząć przygodę od nowa?")) return;
 
   combatActive = false;
+  explorationBattleKey=null;
+  pendingAttackRoll=null;
+  dungeonCombat=false;
+  $("exploreModal").hidden=true;
+  $("worldMapModal").hidden=true;
+  $("dungeonModal").hidden=true;
+  $("dungeonWinModal").hidden=true;
+  $("combatLayout").hidden=true;
+  $("adventurePanel").hidden=false;
 
   state = {
     ...initialState,
