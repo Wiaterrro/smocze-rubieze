@@ -1267,9 +1267,9 @@ background-repeat: no-repeat;
 .repair-tool-row button{justify-self:start;}
 .repair-track{height:8px;background:#11130f;border-radius:999px;overflow:hidden;}
 .repair-fill{height:100%;background:var(--green);}
-#repairOpenBtn{border-color:var(--gold);color:var(--gold);}
-/* Warsztaty są zawsze dostępne, także gdy sklep nie ma towaru. */
-#shopInventory .shop-actions{position:sticky;bottom:0;background:#29251f;padding:8px 0 0;z-index:1;}
+#repairOpenBtn,#alchemyOpenBtn{border-color:var(--gold);color:var(--gold);}
+/* Przycisk warsztatu bez tła/paska pod nim. */
+#shopInventory .shop-actions{background:transparent;padding:0;position:static;}
 </style>
 </head>
 <body>
@@ -1362,6 +1362,7 @@ background-repeat: no-repeat;
       <button id="closeShopBtn" type="button">Zamknij</button>
       <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
       <h3 id="shopTitle">Oferta sklepu</h3>
+      <p id="shopFeedback" class="muted" role="status" hidden></p>
       <ul id="shopItems" class="inventory"></ul>
 
       <div class="shop-actions">
@@ -1376,6 +1377,7 @@ background-repeat: no-repeat;
     <h3 id="repairTitle">⚒️ Warsztat kowala</h3>
     <p class="muted">Napraw narzędzia do 25/25. Koszt: 1 złoto za każde rozpoczęte 5 punktów.</p>
     <p id="repairGoldText"></p>
+    <p id="repairFeedback" class="muted" role="status" hidden></p>
     <div id="repairToolList"></div>
   </div>
 </div>
@@ -1394,6 +1396,7 @@ background-repeat: no-repeat;
     <button id="alchemyBottleBtn" type="button" class="alchemy-slot">Butelka</button>
     <button id="alchemyWoodBtn" type="button" class="alchemy-slot">Drewno — dodaj 30 s</button>
     <p id="alchemyFireStatus">Ogień wygaszony</p>
+    <p id="alchemyFeedback" class="muted" role="status" hidden></p>
     <button id="brewPotionBtn" type="button">Zrób miksturę</button>
   </div>
 </div>
@@ -2061,7 +2064,7 @@ function showEquipmentChoices(slot) {
     removeButton.addEventListener("click", () => {
       state.inventory.push(state.equipment[slot]);
       state.equipment[slot] = null;
-      render();showGameMessage("Zdejmujesz przedmiot z wyposażenia.","Wyposażenie");
+      render();
       renderEquipment();
       showEquipmentChoices(slot);
     });
@@ -2084,7 +2087,7 @@ function showEquipmentChoices(slot) {
       }
 
       state.equipment[slot] = item;
-      render();showGameMessage("Zakładasz: "+item+".","Wyposażenie");
+      render();
       renderEquipment();
       showEquipmentChoices(slot);
     });
@@ -2120,8 +2123,7 @@ const NODE_INFO={
   ore:{icon:"⛏",label:"Złoże żelaza",item:"Ruda żelaza",tool:"Kilof"},
   chest:{icon:"📦",label:"Ukryta skrzynia"},ruin:{icon:"🏛",label:"Zapomniane ruiny"},
   well:{icon:"💧",label:"Stara studnia"},camp:{icon:"⛺",label:"Obozowisko"},
-  shrine:{icon:"✨",label:"Kapliczka"},merchant:{icon:"🎒",label:"Wędrowny kupiec"},
-  monster:{icon:"⚔",label:"Patrol potworów"}
+  shrine:{icon:"✨",label:"Kapliczka"},merchant:{icon:"🎒",label:"Wędrowny kupiec"}
 };
 const worldKey=(x,y)=>x+","+y;
 const inWorld=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<WORLD_COLS&&y<WORLD_ROWS;
@@ -2142,12 +2144,8 @@ function nearestLandmark(x,y){return inWorld(x,y)?regionGrid[y*WORLD_COLS+x]:nul
 const worldNodes=new Map();
 let indexedExploration=null;
 const randomPick=arr=>arr[Math.floor(Math.random()*arr.length)];
-const randomDelay=(min,max)=>Math.round((min+Math.random()*(max-min))*1000);
-function spawnDelay(kind){
-  if(kind==="monster")return randomDelay(45,90);
-  if(["herb","tree","ore","crystal","mushroom"].includes(kind))return randomDelay(60,120);
-  return randomDelay(120,240);
-}
+// Po zebraniu: przedmioty 5 minut, skrzynie ze skarbem 8 minut.
+function spawnDelay(kind){return kind==="chest"?8*60*1000:5*60*1000;}
 function spawnAtRandom(node,e,now){
   // Losowanie równomierne w całym regionie, nie tylko wokół znacznika.
   // Nigdy na bohaterze, na innej rzeczy ani na poprzednim polu.
@@ -2155,31 +2153,27 @@ function spawnAtRandom(node,e,now){
   if(!available.length){node.readyAt=now+5000;return false;}
   const p=randomPick(available);
   node.x=p.x;node.y=p.y;node.readyAt=0;
-  node.moveAt=node.kind==="monster"?now+randomDelay(45,90):0;
-  if(node.kind==="monster")node.enemy=randomPick(WORLD_REGIONS[node.region].monsters);
   worldNodes.set(p.key,node);return true;
 }
-function scheduleSpawn(node,e,now=Date.now(),immediate=false){
+function scheduleSpawn(node,e,now=Date.now()){
   if(inWorld(node.x,node.y)){
     node.previousKey=worldKey(node.x,node.y);
     worldNodes.delete(node.previousKey);
   }
-  node.x=null;node.y=null;node.moveAt=0;
+  node.x=null;node.y=null;
   delete e.progress[node.id];
-  node.readyAt=immediate?now:now+spawnDelay(node.kind);
+  node.readyAt=now+spawnDelay(node.kind);
 }
 function initializeWorldSpawns(e,now){
-  e.spawns=[];worldNodes.clear();indexedExploration=e;
+  e.spawns=[];e.spawnRules=3;worldNodes.clear();indexedExploration=e;
   for(const [region,data] of Object.entries(WORLD_REGIONS)){
     // Gęstość zasobów zależy od wielkości regionu; każdy typ ma co najmniej 1 punkt.
     const resourceCount=Math.max(data.resources.length,Math.round(regionCells[region].length/15));
     const pool=[...new Set(data.resources)];
     const kinds=[...pool];
     while(kinds.length<resourceCount)kinds.push(randomPick(data.resources));
-    const patrolCount=Math.max(3,Math.round(regionCells[region].length/38));
-    for(let i=0;i<patrolCount;i++)kinds.push("monster");
     kinds.forEach((kind,i)=>{
-      const node={id:region+":"+i,kind,region,x:null,y:null,readyAt:now,moveAt:0,previousKey:null,enemy:null};
+      const node={id:region+":"+i,kind,region,x:null,y:null,readyAt:now,previousKey:null};
       e.spawns.push(node);spawnAtRandom(node,e,now);
     });
   }
@@ -2198,10 +2192,6 @@ function refreshWorldSpawns(now=Date.now()){
   }
   for(const node of e.spawns){
     if(!NODE_INFO[node.kind]||!regionCells[node.region])continue;
-    if(node.id===explorationBattleKey?.patrolId)continue;
-    if(node.kind==="monster"&&inWorld(node.x,node.y)&&now>=node.moveAt){
-      scheduleSpawn(node,e,now,true);changed=true;
-    }
     if(!inWorld(node.x,node.y)&&now>=node.readyAt){
       if(spawnAtRandom(node,e,now))changed=true;
     }
@@ -2238,7 +2228,22 @@ function ensureExploration(){
   if(!Number.isSafeInteger(e.steps)||e.steps<0)e.steps=0;
   for(const k of ["progress","tools"])if(!e[k]||typeof e[k]!=="object"||Array.isArray(e[k]))e[k]={};
   if(!Array.isArray(e.spawns)||!e.spawns.length)initializeWorldSpawns(e,Date.now());
-  else refreshWorldSpawns();
+  else {
+    if(e.spawnRules!==3){
+      const now=Date.now();
+      e.spawns=e.spawns.filter(node=>NODE_INFO[node.kind]&&regionCells[node.region]);
+      for(const node of e.spawns){
+        delete node.moveAt;delete node.enemy;
+        // Tylko oczekujące zasoby ze starej wersji otrzymują nowy pełny licznik.
+        if(!inWorld(node.x,node.y)&&node.readyAt>now)node.readyAt=now+spawnDelay(node.kind);
+      }
+      const ids=new Set(e.spawns.map(n=>n.id));
+      for(const id of Object.keys(e.progress))if(!ids.has(id))delete e.progress[id];
+      e.spawnRules=3;indexedExploration=null;
+    }
+    if(!e.spawns.length)initializeWorldSpawns(e,Date.now());
+    else refreshWorldSpawns();
+  }
   revealWorld();return e;
 }
 function revealWorld(){
@@ -2254,11 +2259,8 @@ function encounterRegion(x,y){
 }
 function startWorldEncounter(){
   const e=state.exploration,region=encounterRegion(e.x,e.y);
-  const local=worldNodes.get(worldKey(e.x,e.y));
-  // Patrol jest widocznym śladem; krok ma dokładnie 10% szans niezależnie od ikonki.
-  const patrol=local?.kind==="monster"&&local.region===region?local:null;
-  const enemy=patrol?.enemy||randomPick(WORLD_REGIONS[region].monsters);
-  explorationBattleKey={patrolId:patrol?.id||null};
+  const enemy=randomPick(WORLD_REGIONS[region].monsters);
+  explorationBattleKey=true;
   closeExploration();startCombat(enemy);
 }
 
@@ -2345,7 +2347,7 @@ function paintWorld(ctx, ox,oy,sx,sy,detailed) {
     if(detailed){ctx.strokeStyle="rgba(238,233,216,.14)";ctx.lineWidth=1;ctx.strokeRect(left,top,sx,sy);}
     if(detailed&&close&&worldNodes.has(key)){
       const n=worldNodes.get(key);
-      ctx.fillStyle=n.kind==="monster"?"rgba(99,47,37,.9)":"rgba(24,28,21,.78)";
+      ctx.fillStyle="rgba(24,28,21,.78)";
       ctx.fillRect(left+sx*.10,top+sy*.10,sx*.80,sy*.80);
       drawGlyph(ctx,NODE_INFO[n.kind].icon,left+sx/2,top+sy/2,sx*.59,"#eee9d8");
     }
@@ -2454,12 +2456,12 @@ function moveExplorePlayer(direction) {
   if(!move)return;
   const e=state.exploration,nx=e.x+move[0],ny=e.y+move[1],key=worldKey(nx,ny);
   if(!canStand(nx,ny)){
-    $("exploreMessage").textContent="Koniec mapy.";showGameMessage("Dotarłeś do granicy mapy.","Eksploracja");
+    $("exploreMessage").textContent="Koniec mapy.";
     return;
   }
   const landmark=atLandmark(nx,ny);
   if(landmark&&state.level<locationMinLevel[landmark]){
-    $("exploreMessage").textContent="Wejście wymaga poziomu "+locationMinLevel[landmark]+". Możesz ominąć to miejsce.";showGameMessage($("exploreMessage").textContent,"Lokacja zablokowana");
+    $("exploreMessage").textContent="Wejście wymaga poziomu "+locationMinLevel[landmark]+". Możesz ominąć to miejsce.";
     return;
   }
   e.x=nx;e.y=ny;e.steps++;
@@ -2473,14 +2475,13 @@ function moveExplorePlayer(direction) {
   const node=worldNodes.get(key);
   let msg=first?"Odkrywasz: "+landmark+"! Odblokowano szybką podróż. "+addExperience(10):
     landmark?WORLD_REGIONS[landmark].text:"Wędrujesz przez Góry Popiołu.";
-  if(node&&!first)msg=node.kind==="monster"?"Widzisz ślady potworów. Ryzyko spotkania: 10% na każdy krok.":NODE_INFO[node.kind].label+" — naciśnij E, aby zbadać.";
+  if(node&&!first)msg=NODE_INFO[node.kind].label+" — naciśnij E, aby zbadać.";
   state.story=msg; $("exploreMessage").textContent=msg;
   $("enterTownBtn").hidden=true;
   render();
   const encounter=Math.random()<WORLD_ENCOUNTER_CHANCE;
   if(encounter)startWorldEncounter();
   else drawExploreMap();
-  if(first)showGameMessage(msg,"Odkryto lokację");
 }
 function getToolWear(tool) {
   const e=state.exploration,count=state.inventory.filter(i=>i===tool).length;
@@ -2499,7 +2500,7 @@ function renderInteraction(){
   btn.disabled=false;
   if(landmark==="Lochy"){btn.textContent="E • Wejdź do lochów";return;}
   if(landmark==="Polana"||landmark==="Krań"){btn.textContent="E • Wejdź do osady";return;}
-  if(!node||node.kind==="monster"){
+  if(!node){
     btn.textContent="E • Zbadaj pole";btn.disabled=true;return;
   }
   const info=NODE_INFO[node.kind];
@@ -2510,12 +2511,12 @@ function interactWorld(){
   const e=state.exploration,key=worldKey(e.x,e.y),node=worldNodes.get(key),landmark=atLandmark(e.x,e.y);
   if(landmark==="Lochy"){closeExploration();openDungeon();return;}
   if(landmark==="Polana"||landmark==="Krań"){closeExploration();enterTown();return;}
-  if(!node||node.kind==="monster")return;
+  if(!node)return;
   const info=NODE_INFO[node.kind];
   let message="",complete=true;
   if(info.tool){
     const wear=useWorldTool(info.tool);
-    if(wear===null){$("exploreMessage").textContent="Potrzebujesz sprawnego narzędzia: "+info.tool+". Kupisz lub naprawisz je u kowala.";showGameMessage($("exploreMessage").textContent,"Narzędzia");return;}
+    if(wear===null){$("exploreMessage").textContent="Potrzebujesz sprawnego narzędzia: "+info.tool+". Kupisz lub naprawisz je u kowala.";return;}
     e.progress[node.id]=(e.progress[node.id]||0)+1;
     message=info.tool+": "+wear+"/25 wytrzymałości. ";
     if(e.progress[node.id]<3){complete=false;message+="Praca: "+e.progress[node.id]+"/3. Użyj E ponownie.";}
@@ -2523,22 +2524,21 @@ function interactWorld(){
   }else if(info.item){state.inventory.push(info.item);message="Zbierasz: "+info.item+".";}
   else if(node.kind==="chest"){const gold=5+Math.floor(Math.random()*7);state.gold+=gold;message="Otwierasz skrzynię. Zdobywasz "+gold+" złota.";}
   else if(node.kind==="ruin"){message="Badasz starożytne znaki. "+addExperience(15);}
-  else if(node.kind==="well"){const hp=Math.min(8,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Studnia pozostaje na później.";showGameMessage($("exploreMessage").textContent,"Eksploracja");return;}state.hp+=hp;message="Woda przywraca "+hp+" HP.";}
-  else if(node.kind==="camp"){const hp=Math.min(6,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Możesz tu odpocząć później.";showGameMessage($("exploreMessage").textContent,"Eksploracja");return;}state.hp+=hp;message="Odpoczywasz przy ognisku. Odzyskujesz "+hp+" HP.";}
-  else if(node.kind==="shrine"){const mp=Math.min(10,state.maxMana-state.mana);if(!mp){$("exploreMessage").textContent="Masz pełną manę. Kapliczka pozostaje na później.";showGameMessage($("exploreMessage").textContent,"Eksploracja");return;}state.mana+=mp;message="Kapliczka przywraca "+mp+" many.";}
+  else if(node.kind==="well"){const hp=Math.min(8,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Studnia pozostaje na później.";return;}state.hp+=hp;message="Woda przywraca "+hp+" HP.";}
+  else if(node.kind==="camp"){const hp=Math.min(6,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Możesz tu odpocząć później.";return;}state.hp+=hp;message="Odpoczywasz przy ognisku. Odzyskujesz "+hp+" HP.";}
+  else if(node.kind==="shrine"){const mp=Math.min(10,state.maxMana-state.mana);if(!mp){$("exploreMessage").textContent="Masz pełną manę. Kapliczka pozostaje na później.";return;}state.mana+=mp;message="Kapliczka przywraca "+mp+" many.";}
   else if(node.kind==="merchant"){
-    if(state.gold<8){showGameMessage("Kupiec oferuje miksturę leczenia za 8 złota. Nie stać Cię.","Wędrowny kupiec");return;}
+    if(state.gold<8){$("exploreMessage").textContent="Kupiec oferuje miksturę leczenia za 8 złota. Nie stać Cię.";return;}
     showGameConfirm("Kupić miksturę leczenia za 8 złota?",()=>{
       if(state.gold<8||worldNodes.get(key)!==node)return;
       state.gold-=8;state.inventory.push("Mikstura leczenia");
       scheduleSpawn(node,e);state.story="Kupujesz miksturę leczenia za 8 złota.";
-      render();drawExploreMap();showGameMessage(state.story,"Wędrowny kupiec");
+      $("exploreMessage").textContent=state.story;render();drawExploreMap();
     },"Wędrowny kupiec");return;
   }
   if(complete)scheduleSpawn(node,e);
   state.story=message;$("exploreMessage").textContent=message;
   render();drawExploreMap();
-  showGameMessage(message,"Eksploracja");
 }
 // Rzeczy odradzają się po rzeczywistym czasie, także po wczytaniu zapisu.
 setInterval(()=>{
@@ -2832,6 +2832,7 @@ function moveDungeon(dx, dy) {
   if (x < 0 || x > 9 || y < 0 || y > 9) return;
 
   const key = `${x},${y}`;
+  let dungeonNotice="";
 
   // Mur blokuje ruch. Po zdobyciu klucza drzwi stają się przejściem.
   if (dungeonWalls.has(key)) {
@@ -2842,7 +2843,7 @@ function moveDungeon(dx, dy) {
       key === dungeonDoorCell && !dungeonHasKey
         ? "Drzwi są zamknięte — znajdź klucz."
         : "Tam jest mur.";
-    showGameMessage($("dungeonProgress").textContent,"Lochy");
+    
     return;
   }
 
@@ -2851,7 +2852,7 @@ function moveDungeon(dx, dy) {
 
   if (dungeonKeyCells.has(key) && !dungeonFoundKeys.has(key)) {
   dungeonFoundKeys.add(key);
-  showGameMessage(dungeonFoundKeys.size===dungeonKeyCells.size?"Znalazłeś ostatni klucz! Drzwi zostały otwarte.":"Znalazłeś klucz do lochu.","Lochy");
+  dungeonNotice=dungeonFoundKeys.size===dungeonKeyCells.size?"Znalazłeś ostatni klucz! Drzwi zostały otwarte.":"Znalazłeś klucz do lochu.";
   if (dungeonFoundKeys.size === dungeonKeyCells.size) {
     dungeonHasKey = true;
     dungeonWalls.delete(dungeonDoorCell);
@@ -2868,7 +2869,7 @@ if (key === dungeonPortalCell) {
     const foundGold=dungeonGold.get(key);
     state.gold += foundGold;
     dungeonGold.delete(key);
-    render();showGameMessage("Zdobywasz "+foundGold+" złota.","Lochy");
+    render();dungeonNotice+=(dungeonNotice?" ":"")+"Zdobywasz "+foundGold+" złota.";
   }
 
   if (dungeonMonsters.has(key)) {
@@ -2883,6 +2884,7 @@ if (key === dungeonPortalCell) {
   }
 
   renderDungeon();
+  if(dungeonNotice)$("dungeonProgress").textContent+=" • "+dungeonNotice;
 }
 
 document.addEventListener("keydown", event => {
@@ -2990,7 +2992,7 @@ $("travelBtn").addEventListener("click", () => {
   state.gold-=price;arriveAt(destination);
   state.story=`Płacisz ${price} złota i docierasz do lokacji: ${destination}.`;
   $("enterTownBtn").hidden=true;
-  closeWorldMap();render();showGameMessage(state.story,"Szybka podróż");
+  closeWorldMap();render();
 });
 
 document.addEventListener("keydown", event => {
@@ -3329,7 +3331,7 @@ function confirmPurchase(item, shopName) {
     render();
     openShop(shopName);
     state.story=`Kupujesz ${amount} szt. przedmiotu „${item.name}” za ${totalPrice} złota.`;
-    render();showGameMessage(state.story,"Zakup");
+    render();showShopFeedback(state.story);
   };
 
   $("purchaseCancelBtn").onclick = closePurchaseModal;
@@ -3341,7 +3343,12 @@ $("purchaseModal").addEventListener("click", event => {
   }
 });
     
+function showShopFeedback(text){
+  $("shopFeedback").textContent=text;
+  $("shopFeedback").hidden=!text;
+}
 function openShop(shopName,keepRepair=false) {
+  showShopFeedback("");
   const shopMessages = {
     "Kowal": "Kowal pokazuje Ci broń i wyposażenie, które ma na sprzedaż.",
     "Kupiec": "Kupiec pokazuje Ci i zioła ze swojego kramu.",
@@ -3466,7 +3473,7 @@ const sellableItems = [...new Set(
       state.story = `Sprzedajesz ${amount} szt. przedmiotu „${item}” za ${totalGold} sztuk złota.`;
       render();
       openShop(shopName);
-      showGameMessage(state.story,"Sprzedaż");
+      showShopFeedback(state.story);
       },"Sprzedaż");
     };
 
@@ -3560,7 +3567,7 @@ function renderRepairPanel(){
         state.gold-=price;current[index]=25;
         state.story="Kowal naprawia "+tool+" do 25/25 za "+price+" złota.";
         render();openShop("Kowal",true);renderRepairPanel();
-        showGameMessage(state.story,"Kowal");
+        $("repairFeedback").textContent=state.story;$("repairFeedback").hidden=false;
       });
       row.append(label,track,button);list.appendChild(row);
     });
@@ -3573,7 +3580,7 @@ function renderRepairPanel(){
 }
 $("repairOpenBtn").addEventListener("click",()=>{
   if(!blacksmithAvailable())return;
-  renderRepairPanel();$("repairModal").hidden=false;
+  $("repairFeedback").hidden=true;renderRepairPanel();$("repairModal").hidden=false;
 });
 $("repairCloseBtn").addEventListener("click",()=>{$("repairModal").hidden=true;});
 $("repairModal").addEventListener("click",event=>{if(event.target===$("repairModal"))$("repairModal").hidden=true;});
@@ -3595,6 +3602,7 @@ $("alchemistBtn").addEventListener("click", () => {
 });
     
 $("alchemyOpenBtn").addEventListener("click", () => {
+  $("alchemyFeedback").hidden=true;
   $("alchemyModal").hidden = false;
 });
 
@@ -3708,7 +3716,7 @@ $("alchemyWoodBtn").addEventListener("click", () => {
   state.inventory.splice(woodIndex, 1);
   alchemyFireEndsAt = Math.max(Date.now(), alchemyFireEndsAt) + 30000;
   render();
-  updateAlchemyDisplay();showGameMessage("Dokładasz drewno. Ogień płonie o 30 sekund dłużej.","Alchemia");
+  updateAlchemyDisplay();$("alchemyFeedback").textContent="Dokładasz drewno. Ogień płonie o 30 sekund dłużej.";$("alchemyFeedback").hidden=false;
 });
 
 $("brewPotionBtn").addEventListener("click", () => {
@@ -3766,7 +3774,7 @@ $("brewPotionBtn").addEventListener("click", () => {
 
   save();
   updateAlchemyDisplay();
-  showGameMessage(`Uwarzono: ${potion}!`);
+  $("alchemyFeedback").textContent=`Uwarzono: ${potion}!`;$("alchemyFeedback").hidden=false;
 });
 
 setInterval(updateAlchemyDisplay, 1000);
@@ -3783,14 +3791,14 @@ $("fieldPotionBtn").addEventListener("click", () => {
 
   if (potionIndex === -1) {
     state.story="Nie masz mikstury leczenia.";render();
-    showGameMessage(state.story,"Mikstura leczenia");
+    
     return;
   }
 
   if (state.hp >= state.maxHp) {
     state.story = "Masz już pełne HP — zachowujesz miksturę na później.";
     render();
-    showGameMessage(state.story,"Mikstura leczenia");
+    
     return;
   }
 
@@ -3802,7 +3810,7 @@ $("fieldPotionBtn").addEventListener("click", () => {
 
   state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
   render();
-  showGameMessage(state.story,"Mikstura leczenia");
+  
 });
 $("manaPotionBtn").addEventListener("click", () => {
   if (combatActive) return;
@@ -3812,14 +3820,14 @@ $("manaPotionBtn").addEventListener("click", () => {
   if (potionIndex === -1) {
     state.story = "Nie masz mikstury many.";
     render();
-    showGameMessage(state.story,"Mikstura many");
+    
     return;
   }
 
   if (state.mana >= state.maxMana) {
     state.story = "Masz już pełną manę — zachowujesz miksturę na później.";
     render();
-    showGameMessage(state.story,"Mikstura many");
+    
     return;
   }
 
@@ -3832,7 +3840,7 @@ $("manaPotionBtn").addEventListener("click", () => {
 
   state.story = `Wypijasz miksturę many i odzyskujesz ${gained} many.`;
   render();
-  showGameMessage(state.story,"Mikstura many");
+  
 });
     
 let goblinHp = 18;
@@ -3996,7 +4004,6 @@ const enemyImages = {
 
   $("combatLog").textContent = `${name} atakuje! Wybierz atak albo obronę.`;
   updateCombatDisplay();
-  showGameMessage($("combatLog").textContent,"⚔️ Spotkanie z potworem");
 }
 
 function updateCombatDisplay() {
@@ -4047,14 +4054,7 @@ function finishCombat(message) {
 
   state.story = message;
   const wasWorldFight=explorationBattleKey!==null;
-  if(wasWorldFight){
-    const e=ensureExploration();
-    if(message.startsWith("Pokonujesz przeciwnika:")&&explorationBattleKey.patrolId){
-      const patrol=e.spawns.find(n=>n.id===explorationBattleKey.patrolId);
-      if(patrol)scheduleSpawn(patrol,e);
-    }
-    explorationBattleKey=null;
-  }
+  if(wasWorldFight)explorationBattleKey=null;
   if(message.startsWith("Przegrywasz walkę.")){
     arriveAt("Polana");
   }
@@ -4088,8 +4088,6 @@ if (dungeonCombat) {
     renderDungeon();
   }
 }
-  const combatDetails=$("diceLog").textContent;
-  showGameMessage((combatDetails?combatDetails+"\n\n":"")+message,"Wynik walki");
 }
     
 function applyDamageToPlayer(amount) {
@@ -4196,7 +4194,6 @@ if (
 
   updateCombatDisplay();
   render();
-  showGameMessage($("diceLog").textContent,"⚔️ Wynik tury");
 }
 
 $("attackBtn").onclick = () => {
@@ -4362,7 +4359,7 @@ if (monsterChances && Math.random() < (state.currentLocation==="Polana"?0.10:0.2
   state.story = "Po drodze dostrzegasz spokojną osadę.";
   render();
   $("enterTownBtn").hidden = false;
-  showGameMessage(state.story,"Przeszukiwanie okolicy");
+  
   return;
 }
 
@@ -4377,7 +4374,7 @@ const adventure = adventures.find(item => {
 if (!adventure) {
   state.story = "Tym razem podczas wyprawy nic się nie wydarzyło.";
   render();
-  showGameMessage(state.story,"Przeszukiwanie okolicy");
+  
   return;
 }
 
@@ -4396,7 +4393,7 @@ if (adventure.reward === "spider") {
         ? "Dostrzegasz odpowiednie drzewo w okolicy. Na mapie eksploracji znajdziesz oznaczone drzewa — użyj siekiery."
         : "Dostrzegasz ślady rudy. Wyrusz w nieznane, aby wydobyć ją z oznaczonego złoża kilofem.";
       render();
-      showGameMessage(state.story,"Przeszukiwanie okolicy");
+      
       return;
     }
   const successChance = itemSuccessChances[adventure.reward];
@@ -4404,7 +4401,7 @@ if (adventure.reward === "spider") {
 if (successChance !== undefined && Math.random() * 100 >= successChance) {
   state.story = `${result}\n\n${itemFailureTexts[adventure.reward]}`;
   render();
-  showGameMessage(state.story,"Przeszukiwanie okolicy");
+  
   return;
 }
 
@@ -4431,7 +4428,7 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
   }
 
   state.story = result;
-  render();showGameMessage(state.story,"Przeszukiwanie okolicy");
+  render();
 });
 
 $("restBtn").addEventListener("click", () => {
@@ -4439,7 +4436,7 @@ $("restBtn").addEventListener("click", () => {
 
   if (maxHours < 1) {
     state.story = "Nie masz dość złota na odpoczynek. Potrzebujesz 20 sztuk złota za godzinę.";
-    render();showGameMessage(state.story,"Karczma");
+    render();
     return;
   }
 
@@ -4537,7 +4534,7 @@ function closeRestOptions() {
 
     closePurchaseModal();
     closeRestOptions();
-    render();showGameMessage(state.story,"Karczma");
+    render();showShopFeedback(state.story);
   };
 
   $("purchaseCancelBtn").onclick = () => {
@@ -4597,7 +4594,7 @@ $("healSpellBtn").addEventListener("click", () => {
 
   $("spellModal").hidden = true;
   render();
-  updateCombatDisplay();showGameMessage(state.story,"Zaklęcie");
+  updateCombatDisplay();
 });
     
     $("shieldSpellBtn").addEventListener("click", () => {
@@ -4642,7 +4639,7 @@ $("combatHeroShieldBar").style.width =
   `${Math.max(0, state.shield / state.maxShield * 100)}%`;
 
 $("spellModal").hidden = true;
-render();showGameMessage(state.story,"Zaklęcie");
+render();
 });
     
 document.addEventListener("click", event => {
@@ -4669,7 +4666,7 @@ document.addEventListener("click", event => {
 
   $("spellModal").hidden = true;
   render();
-  updateCombatDisplay();showGameMessage(state.story,"Zaklęcie");
+  updateCombatDisplay();
 });
 
 $("resetBtn").addEventListener("click", () => {
