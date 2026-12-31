@@ -1270,6 +1270,28 @@ background-repeat: no-repeat;
 #repairOpenBtn,#alchemyOpenBtn{border-color:var(--gold);color:var(--gold);}
 /* Przycisk warsztatu bez tła/paska pod nim. */
 #shopInventory .shop-actions{background:transparent;padding:0;position:static;}
+
+/* Aktualizacja Rzemieślnik */
+#smithCraftBtn,#professionsOpenBtn,#alchemyBookBtn{border-color:var(--gold);color:var(--gold);}
+#shopInventory .shop-actions{flex-wrap:wrap;justify-content:flex-start;gap:6px;margin:6px 0 12px;}
+#shopInventory .shop-actions:has(button:not([hidden])){display:flex;}
+#shopInventory .shop-actions:not(:has(button:not([hidden]))){display:none;}
+#shopInventory .shop-actions button[hidden],.smith-tabs[hidden],#repairToolList[hidden],#craftRecipeList[hidden],#upgradeToolList[hidden],#activePotionEffects[hidden],#combatPotionEffects[hidden]{display:none!important;}
+#professionModal,#potionListModal,#alchemyBookModal{z-index:3200;padding:12px;}
+#professionModal .alchemy-window,#potionListModal .alchemy-window,#alchemyBookModal .alchemy-window{max-height:90dvh;overflow-y:auto;border:1px solid #a68b57;}
+#repairModal .repair-window{width:min(720px,94vw);}
+.smith-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;}
+.smith-tabs button{font-size:14px;padding:8px 5px;}
+.smith-tabs button[aria-pressed="true"]{background:#615032;border-color:var(--gold);color:#fff3ce;}
+#craftRecipeList,#upgradeToolList,#professionList,#alchemyRecipeList,#potionListItems{display:grid;gap:10px;}
+.craft-row{display:grid;gap:7px;padding:12px;background:#1d2119;border:1px solid #60573c;border-radius:8px;}
+.craft-row button{justify-self:start;max-width:100%;font-size:14px;}
+.craft-requirements{display:flex;flex-wrap:wrap;gap:5px 12px;}
+.craft-ok{color:var(--green);}
+.craft-missing{color:var(--red);}
+#activePotionEffects,#combatPotionEffects{font-size:13px;color:var(--green);overflow-wrap:anywhere;}
+#alchemyModal .alchemy-window{max-height:90dvh;overflow-y:auto;}
+@media(max-width:500px){.smith-tabs button{font-size:12px;padding:8px 3px;}}
 </style>
 </head>
 <body>
@@ -1319,6 +1341,8 @@ background-repeat: no-repeat;
         </div>
 
         <p>🪙 Złoto: <strong id="gold"></strong></p>
+        <p id="activePotionEffects" class="muted" hidden></p>
+        <button id="professionsOpenBtn" type="button">🛠️ Profesje</button>
         <button id="resetBtn" type="button">↻ Zacznij od nowa</button>
       </section>
     </aside>
@@ -1363,22 +1387,29 @@ background-repeat: no-repeat;
       <img id="shopNpcPortrait" class="shop-npc-portrait" src="" alt="">
       <h3 id="shopTitle">Oferta sklepu</h3>
       <p id="shopFeedback" class="muted" role="status" hidden></p>
-      <ul id="shopItems" class="inventory"></ul>
-
       <div class="shop-actions">
         <button id="restBtn" type="button" hidden>🏡 Odpocznij</button>
         <button id="alchemyOpenBtn" type="button" hidden>⚗️ Alchemiczny przyrząd</button>
         <button id="repairOpenBtn" type="button" hidden>⚒️ Napraw narzędzia</button>
+        <button id="smithCraftBtn" type="button" hidden>⚒️ Wytwarzanie / ulepszanie</button>
       </div>
+      <ul id="shopItems" class="inventory"></ul>
     </div>
 <div id="repairModal" class="alchemy-modal" hidden>
   <div class="alchemy-window repair-window" role="dialog" aria-modal="true" aria-labelledby="repairTitle">
     <button id="repairCloseBtn" class="alchemy-close" type="button" aria-label="Zamknij naprawę">✕</button>
     <h3 id="repairTitle">⚒️ Warsztat kowala</h3>
-    <p class="muted">Napraw narzędzia do 25/25. Koszt: 1 złoto za każde rozpoczęte 5 punktów.</p>
+    <div class="smith-tabs">
+      <button id="smithTabCraft" type="button" aria-pressed="false">Wytwarzanie</button>
+      <button id="smithTabRepair" type="button" aria-pressed="true">Naprawa</button>
+      <button id="smithTabUpgrade" type="button" aria-pressed="false">Ulepszanie</button>
+    </div>
+    <p id="repairIntro" class="muted"></p>
     <p id="repairGoldText"></p>
     <p id="repairFeedback" class="muted" role="status" hidden></p>
     <div id="repairToolList"></div>
+    <div id="craftRecipeList" hidden></div>
+    <div id="upgradeToolList" hidden></div>
   </div>
 </div>
 <div id="alchemyModal" class="alchemy-modal" hidden>
@@ -1386,6 +1417,9 @@ background-repeat: no-repeat;
     <button id="alchemyCloseBtn" class="alchemy-close" type="button"
             aria-label="Zamknij przyrząd">✕</button>
     <h3>Alchemiczny przyrząd</h3>
+    <p id="alchemyLevelText" class="muted"></p>
+    <button id="alchemyBookBtn" type="button">📖 Księga receptur</button>
+    <p class="muted">Użyj dwóch lub trzech składników, butelki i rozpalonego ognia.</p>
 
     <div class="alchemy-slots">
       <button type="button" class="alchemy-slot" data-ingredient="0">Składnik 1</button>
@@ -1400,6 +1434,15 @@ background-repeat: no-repeat;
     <button id="brewPotionBtn" type="button">Zrób miksturę</button>
   </div>
 </div>
+  </div>
+</div>
+<div id="alchemyBookModal" class="alchemy-modal" hidden>
+  <div class="alchemy-window" role="dialog" aria-modal="true" aria-labelledby="alchemyBookTitle">
+    <button id="alchemyBookClose" class="alchemy-close" type="button" aria-label="Zamknij księgę receptur">✕</button>
+    <h3 id="alchemyBookTitle">📖 Księga receptur</h3>
+    <p id="alchemyBookCount" class="muted"></p>
+    <p class="muted">Nieznane receptury odkrywaj samodzielnie, kupuj u alchemika lub zdobywaj w lochach.</p>
+    <div id="alchemyRecipeList"></div>
   </div>
 </div>
 <div id="alchemyPicker" class="alchemy-modal" hidden>
@@ -1443,6 +1486,7 @@ background-repeat: no-repeat;
             title="Mikstura leczenia (+35 HP)">🧪 Wypij HP</button>
           <button id="manaPotionBtn" title="Mikstura many (odzyskuje 15–35 many)">
             🔵 Wypij MP</button>
+          <button id="fieldMorePotionsBtn" type="button">🧪 Mikstury</button>
           <button id="spellBtn">🔮 Rzuć zaklęcie</button>
           <button id="enterTownBtn" hidden>🏘️ Wejdź do osady</button>
         </div>
@@ -1495,6 +1539,7 @@ background-repeat: no-repeat;
     <button id="defendBtn">🛡️ Broń się</button>
     <button id="escapeBtn">🏃 Spróbuj uciec</button>
     <button id="potionBtn">❤️‍🩹 Mikstura leczenia</button>
+    <button id="combatMorePotionsBtn" type="button">🧪 Pozostałe mikstury</button>
     <button id="combatSpellBtn">🔮 Rzuć zaklęcie</button>
   </div>
 </div>
@@ -1519,6 +1564,7 @@ background-repeat: no-repeat;
     </div>
 
     <p id="combatLog">Goblin zastępuje Ci drogę!</p>
+    <p id="combatPotionEffects" class="muted" hidden></p>
 
     <div
       id="diceLog"
@@ -1743,6 +1789,22 @@ background-repeat: no-repeat;
     </div>
 </div>
   
+  <div id="professionModal" class="alchemy-modal" hidden>
+    <div class="alchemy-window" role="dialog" aria-modal="true" aria-labelledby="professionTitle">
+      <button id="professionCloseBtn" class="alchemy-close" type="button" aria-label="Zamknij profesje">✕</button>
+      <h3 id="professionTitle">🛠️ Profesje</h3>
+      <p class="muted">Każda profesja rozwija się niezależnie od poziomu bohatera.</p>
+      <div id="professionList"></div>
+    </div>
+  </div>
+  <div id="potionListModal" class="alchemy-modal" hidden>
+    <div class="alchemy-window" role="dialog" aria-modal="true" aria-labelledby="potionListTitle">
+      <button id="potionListClose" class="alchemy-close" type="button" aria-label="Zamknij mikstury">✕</button>
+      <h3 id="potionListTitle">🧪 Mikstury w plecaku</h3>
+      <p id="potionListFeedback" class="muted" role="status"></p>
+      <div id="potionListItems"></div>
+    </div>
+  </div>
   <div id="gameMessageModal" class="alchemy-modal" hidden>
     <div class="alchemy-window game-message-window" role="alertdialog" aria-modal="true" aria-labelledby="gameMessageTitle" aria-describedby="gameMessageText">
       <h3 id="gameMessageTitle">Kronika przygody</h3>
@@ -1887,6 +1949,133 @@ if (!state.equipment) {
 }
     const save = () => localStorage.setItem("smoczeRubieze_odkrywca_v1", JSON.stringify(state));
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+/* RZEMIEŚLNIK — trwałe profesje, receptury, narzędzia i aktywne mikstury. */
+const TOOL_NAMES=["Siekiera","Kilof","Młot Kowala"];
+const TOOL_TIERS=[25,50,75,100];
+const PROFESSION_INFO={
+  mining:{name:"Górnictwo",icon:"⛏️",desc:"Wydobywanie rudy i kryształów. Od poziomu 3 i 6 zyskujesz po jednym dodatkowym surowcu."},
+  lumber:{name:"Drwalnictwo",icon:"🌳",desc:"Ścinanie drzew. Od poziomu 3 i 6 zyskujesz po jednym dodatkowym drewnie."},
+  gathering:{name:"Zielarstwo",icon:"🌿",desc:"Zbieranie ziół i grzybów. Od poziomu 3 i 6 zyskujesz po jednym dodatkowym składniku."},
+  smith:{name:"Kowalstwo",icon:"⚒️",desc:"Wytwarzanie przedmiotów i ulepszanie narzędzi. Odblokowuje receptury i wyższe stopnie wytrzymałości."},
+  alchemy:{name:"Alchemia",icon:"⚗️",desc:"Warzenie mikstur. Wyższe poziomy odblokowują mocniejsze i bardziej złożone eliksiry."}
+};
+const CRAFT_RECIPES=[
+ {id:"charcoal",name:"Węgiel drzewny",qty:2,need:{Drewno:2},level:1,gold:0,hammer:0,xp:4,desc:"Paliwo do przetapiania rudy."},
+ {id:"iron",name:"Sztabka żelaza",qty:1,need:{"Ruda żelaza":2,"Węgiel drzewny":1},level:1,gold:0,hammer:0,xp:7,desc:"Podstawowy metal do wytwarzania narzędzi i broni."},
+ {id:"steel",name:"Sztabka stali",qty:1,need:{"Sztabka żelaza":2,"Węgiel drzewny":1},level:3,gold:0,hammer:0,xp:12,desc:"Wytrzymały metal do zaawansowanego sprzętu."},
+ {id:"axe",name:"Siekiera",qty:1,need:{"Sztabka żelaza":2,Drewno:1},level:1,gold:5,hammer:3,xp:15,desc:"Nowa siekiera: 25/25."},
+ {id:"pickaxe",name:"Kilof",qty:1,need:{"Sztabka żelaza":2,Drewno:1},level:1,gold:5,hammer:3,xp:15,desc:"Nowy kilof: 25/25."},
+ {id:"hammer",name:"Młot Kowala",qty:1,need:{"Sztabka żelaza":2,Drewno:1},level:1,gold:5,hammer:3,xp:15,desc:"Nowy młot: 25/25. Do wykonania potrzebujesz sprawnego młota."},
+ {id:"iron_sword",name:"Żelazny miecz [Atak+3]",qty:1,need:{"Sztabka żelaza":2,Drewno:1},level:1,gold:6,hammer:4,xp:18,desc:"+3 obrażenia przy ataku."},
+ {id:"iron_shield",name:"Żelazna tarcza [Obrona+1]",qty:1,need:{"Sztabka żelaza":2,Drewno:2},level:2,gold:8,hammer:4,xp:20,desc:"Zmniejsza obrażenia fizyczne o 1 (minimum 1 przy trafieniu)."},
+ {id:"steel_sword",name:"Stalowy miecz [Atak+4]",qty:1,need:{"Sztabka stali":2,Drewno:1},level:3,gold:12,hammer:5,xp:26,desc:"+4 obrażenia przy ataku."},
+ {id:"steel_shield",name:"Stalowa tarcza [Obrona+2]",qty:1,need:{"Sztabka stali":2,Drewno:2},level:4,gold:15,hammer:5,xp:28,desc:"Zmniejsza obrażenia fizyczne o 2 (minimum 1 przy trafieniu)."},
+ {id:"rune_sword",name:"Miecz runiczny [Atak+5]",qty:1,need:{"Sztabka stali":2,"Kryształ many":1,Drewno:1},level:5,gold:25,hammer:6,xp:34,desc:"+5 obrażeń przy ataku. Nie jest przedmiotem mitycznym."}
+];
+const TOOL_UPGRADES={
+  25:{next:50,level:2,need:{"Sztabka żelaza":2,Drewno:1},gold:15,xp:16},
+  50:{next:75,level:4,need:{"Sztabka stali":2,Drewno:2},gold:35,xp:25},
+  75:{next:100,level:6,need:{"Sztabka stali":3,"Kryształ many":1},gold:60,xp:35}
+};
+const ALCHEMY_RECIPES=[
+ {id:"health",name:"Mikstura leczenia",need:{"Zioła lecznicze":1,"Grzyb alchemiczny":1},level:1,xp:9,desc:"+35 HP",action:"heal",value:35},
+ {id:"mana",name:"Mikstura many",need:{"Kryształ many":1,"Grzyb alchemiczny":1},level:1,xp:9,desc:"+15–35 many",action:"mana",value:[15,35]},
+ {id:"weak_health",name:"Słaba mikstura leczenia",need:{"Zioła lecznicze":2},level:1,xp:6,desc:"+15 HP",action:"heal",value:15},
+ {id:"strong_health",name:"Silna mikstura leczenia",need:{"Zioła lecznicze":2,"Grzyb alchemiczny":1},level:2,xp:15,desc:"+60 HP",action:"heal",value:60,price:30},
+ {id:"strong_mana",name:"Silna mikstura many",need:{"Kryształ many":2,"Grzyb alchemiczny":1},level:2,xp:15,desc:"+35–55 many",action:"mana",value:[35,55],price:30},
+ {id:"antidote",name:"Antidotum",need:{"Zioła lecznicze":1,Nektar:1},level:1,xp:10,desc:"Usuwa aktualne zatrucie w walce",action:"antidote",price:25},
+ {id:"strength",name:"Mikstura siły",need:{"Kieł wilka":1,"Grzyb alchemiczny":1,"Kryształ many":1},level:3,xp:20,desc:"+20% obrażeń w następnych 3 atakach",action:"strength",price:50},
+ {id:"protection",name:"Mikstura ochrony",need:{"Jedwab pająka":1,"Zioła lecznicze":1,"Kryształ many":1},level:3,xp:20,desc:"O 2 mniej obrażeń w następnych 3 trafieniach fizycznych",action:"protection",price:50},
+ {id:"luck",name:"Mikstura szczęścia",need:{Nektar:1,"Grzyb alchemiczny":1,"Kryształ many":1},level:4,xp:24,desc:"+10 p.p. szansy na standardowy łup przez 3 zwycięstwa",action:"luck",dungeon:true},
+ {id:"experience",name:"Mikstura doświadczenia",need:{"Kryształ many":1,"Zioła lecznicze":1,"Krew ghoula":1},level:4,xp:24,desc:"+25% XP za 3 następne zwycięstwa",action:"experience",dungeon:true},
+ {id:"dragon",name:"Eliksir smoczej krwi",need:{"Smocza łuska":1,"Kryształ many":1,"Zioła lecznicze":1},level:6,xp:40,desc:"Przywraca 80 HP, 40 many i daje siłę na 3 ataki",action:"dragon",dungeon:true}
+];
+const POTIONS=Object.fromEntries(ALCHEMY_RECIPES.map(r=>[r.name,r]));
+const ALCHEMY_MATERIALS=[...new Set(ALCHEMY_RECIPES.flatMap(r=>Object.keys(r.need)))];
+function ensureCrafting(){
+  if(!state.crafting||typeof state.crafting!=="object"||Array.isArray(state.crafting))state.crafting={};
+  const c=state.crafting;
+  if(!c.professions||typeof c.professions!=="object")c.professions={};
+  for(const key of Object.keys(PROFESSION_INFO))if(!Number.isSafeInteger(c.professions[key])||c.professions[key]<0)c.professions[key]=0;
+  if(!Array.isArray(c.knownRecipes))c.knownRecipes=[];
+  c.knownRecipes=[...new Set(["health","mana",...c.knownRecipes.filter(id=>ALCHEMY_RECIPES.some(r=>r.id===id))])];
+  if(!c.buffs||typeof c.buffs!=="object")c.buffs={};
+  for(const id of ["strength","protection","luck","experience"])c.buffs[id]=Number.isInteger(c.buffs[id])?clamp(c.buffs[id],0,3):0;
+  if(!Number.isFinite(c.fireEndsAt)||c.fireEndsAt<0)c.fireEndsAt=0;
+  return c;
+}
+function professionNeeded(level){return 30+(level-1)*15;}
+function getProfession(id){
+  const total=ensureCrafting().professions[id]||0;let level=1,xp=total;
+  while(level<20&&xp>=professionNeeded(level)){xp-=professionNeeded(level);level++;}
+  const needed=professionNeeded(level);
+  return {level,xp:Math.min(xp,needed),needed,total};
+}
+function professionGain(id,amount){
+  const c=ensureCrafting(),before=getProfession(id).level;
+  c.professions[id]+=amount;
+  const after=getProfession(id).level;
+  return " +"+amount+" PD ("+PROFESSION_INFO[id].name+")."+(after>before?" Awans profesji: poziom "+after+"!":"");
+}
+function gatheringBonus(id){const l=getProfession(id).level;return (l>=3?1:0)+(l>=6?1:0);}
+function itemCount(name){return state.inventory.filter(i=>i===name).length;}
+function materialsAvailable(need){return Object.entries(need).every(([name,count])=>itemCount(name)>=count);}
+function consumeMaterials(need){
+  if(!materialsAvailable(need))return false;
+  for(const [name,count] of Object.entries(need))for(let i=0;i<count;i++)state.inventory.splice(state.inventory.indexOf(name),1);
+  return true;
+}
+function addItems(name,count=1){for(let i=0;i<count;i++)state.inventory.push(name);}
+function getToolRecords(tool){
+  const e=state.exploration,count=itemCount(tool);
+  let rows=Array.isArray(e.tools[tool])?e.tools[tool]:[];
+  rows=rows.slice(0,count).map(n=>{
+    const max=TOOL_TIERS.includes(n?.max)?n.max:25;
+    const value=typeof n==="number"?n:n?.current;
+    return {max,current:Number.isFinite(value)?clamp(Math.trunc(value),0,max):max};
+  });
+  while(rows.length<count)rows.push({max:25,current:25});
+  e.tools[tool]=rows;return rows;
+}
+// Odczyt zgodny ze starymi zapisami; każda kopia ma własny limit.
+function getToolWear(tool){return getToolRecords(tool).map(t=>t.current);}
+function useTool(tool,points=1){
+  const rows=getToolRecords(tool),index=rows.findIndex(t=>t.current>=points);
+  if(index<0)return null;
+  rows[index].current-=points;return {...rows[index],index};
+}
+function toolConditionText(item){
+  return TOOL_NAMES.includes(item)?getToolRecords(item).map(t=>t.current+"/"+t.max).join(", "):"";
+}
+function itemStat(item){
+  const attack=String(item).match(/\[Atak\+(\d+)\]/),defense=String(item).match(/\[Obrona\+(\d+)\]/);
+  return attack?"Atak +"+attack[1]:defense?"Obrona +"+defense[1]:item==="Amulet ochrony"?"Obrona +2%":"";
+}
+function cleanItemName(item){return String(item).replace(/\s*\[(?:Atak|Obrona)\+\d+\]/g,"");}
+function knownRecipe(id){return ensureCrafting().knownRecipes.includes(id);}
+function learnRecipe(id){
+  const c=ensureCrafting();
+  if(!ALCHEMY_RECIPES.some(r=>r.id===id)||c.knownRecipes.includes(id))return false;
+  c.knownRecipes.push(id);return true;
+}
+function renderProfessionPanel(){
+  const list=$("professionList");list.replaceChildren();
+  for(const [id,info] of Object.entries(PROFESSION_INFO)){
+    const p=getProfession(id),row=document.createElement("div");row.className="craft-row";
+    const title=document.createElement("strong");title.textContent=info.icon+" "+info.name+" — poziom "+p.level;
+    const track=document.createElement("div"),fill=document.createElement("div");track.className="repair-track";fill.className="repair-fill";fill.style.width=(p.xp/p.needed*100)+"%";track.appendChild(fill);
+    const xp=document.createElement("small");xp.className="muted";xp.textContent=p.level===20?"Poziom maksymalny • "+p.total+" PD":"PD: "+p.xp+" / "+p.needed+" • łącznie "+p.total;
+    const desc=document.createElement("small");desc.className="muted";desc.textContent=info.desc;
+    row.append(title,track,xp,desc);list.appendChild(row);
+  }
+}
+function refreshBuffStatus(){
+  const b=ensureCrafting().buffs,labels={strength:"Siła (ataki)",protection:"Ochrona (trafienia)",luck:"Szczęście (zwycięstwa)",experience:"Doświadczenie (zwycięstwa)"};
+  const text=Object.keys(labels).filter(k=>b[k]>0).map(k=>labels[k]+": "+b[k]).join(" • ");
+  $("activePotionEffects").textContent=text;$("activePotionEffects").hidden=!text;
+  $("combatPotionEffects").textContent=text;$("combatPotionEffects").hidden=!text;
+}
+
     let combatActive = false;
     let exploreCoolingDown = false;
 
@@ -1912,7 +2101,7 @@ function startExploreCooldown() {
 let pendingAttackRoll = null;
 
     function render() {
-      ensureExploration();
+      ensureExploration();ensureCrafting();
       refreshTravelControls();
       $("currentLocationLabel").textContent = `— ${worldPositionLabel()}`;
       $("charName").textContent = state.name;
@@ -1940,22 +2129,14 @@ state.inventory.forEach(item => {
 
 Object.entries(itemCounts).forEach(([item, count]) => {
   const li = document.createElement("li");
-  const displayName = item.replace(/\s*\[Atak\+\d+\]/, "");
+  const displayName = cleanItemName(item);
 li.textContent = count > 1
   ? `${displayName} x${count}`
   : displayName;
 
-if (["Siekiera","Kilof","Młot Kowala"].includes(item)) {
-  const wear=getToolWear(item);
-  li.textContent += " • " + wear.map(n=>n+"/25").join(", ");
-}
-if (item.includes("[Atak+1]")) {
-  li.title = "Atak +1";
-} else if (item.includes("[Atak+2]")) {
-  li.title = "Atak +2";
-} else if (item === "Amulet ochrony") {
-  li.title = "Obrona +2%";
-}
+const condition=toolConditionText(item),stats=itemStat(item);
+if(condition)li.textContent+=" • "+condition;
+if(stats){li.textContent+=" ("+stats+")";li.title=stats;}
 
   if (item === "Amulet ochrony") {
     li.addEventListener("mouseenter", () => {
@@ -1977,7 +2158,8 @@ if (item.includes("[Atak+1]")) {
       $("story").textContent = state.story;
       $("spellBtn").disabled = false;
       $("combatSpellBtn").disabled = false;
-      renderEquipment();
+      renderEquipment();refreshBuffStatus();
+      if(!$("professionModal").hidden)renderProfessionPanel();
       save();
     }
     
@@ -1995,7 +2177,10 @@ const emptySlotImages = {
 const equippedItemImages = {
   "Stary miecz [Atak+1]": "images/stary-miecz-1.png",
   "Miecz Dwuręczny [Atak+2]": "images/dwureczny-miecz-2.png",
-  "Amulet ochrony": "images/amulet-ochrony.png"
+  "Amulet ochrony": "images/amulet-ochrony.png",
+  "Żelazny miecz [Atak+3]":"images/stary-miecz-1.png",
+  "Stalowy miecz [Atak+4]":"images/dwureczny-miecz-2.png",
+  "Miecz runiczny [Atak+5]":"images/dwureczny-miecz-2.png"
     //"Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
     // "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
     // "Nazwa przedmiotu w grze": "images/nazwa-pliku.png",
@@ -2015,7 +2200,7 @@ function renderEquipment() {
       : emptySlotImages[slot];
 
     icon.alt = item || `Pusty slot: ${equipmentSlots[slot].label}`;
-    itemLabel.textContent = "";
+    itemLabel.textContent = item ? cleanItemName(item)+(itemStat(item)?" • "+itemStat(item):"") : "";
 
     button.title = item
       ? `${equipmentSlots[slot].label}: ${item}`
@@ -2292,7 +2477,7 @@ function canEnterDungeon(){
 }
 function mapAvailable() {
   return !combatActive && $("townPanel").hidden && $("startScreen").hidden &&
-    ["dungeonModal","dungeonWinModal","equipmentModal","spellModal","purchaseModal","alchemyModal","alchemyPicker","alchemyMessageModal","repairModal","gameMessageModal"].every(id=>$(id).hidden);
+    ["dungeonModal","dungeonWinModal","equipmentModal","spellModal","purchaseModal","alchemyModal","alchemyPicker","alchemyMessageModal","repairModal","gameMessageModal","professionModal","potionListModal","alchemyBookModal"].every(id=>$(id).hidden);
 }
 function refreshTravelControls() {
   const e=ensureExploration();
@@ -2483,18 +2668,6 @@ function moveExplorePlayer(direction) {
   if(encounter)startWorldEncounter();
   else drawExploreMap();
 }
-function getToolWear(tool) {
-  const e=state.exploration,count=state.inventory.filter(i=>i===tool).length;
-  let wear=Array.isArray(e.tools[tool])?e.tools[tool]:[];
-  wear=wear.slice(0,count).map(n=>Number.isFinite(n)?clamp(Math.trunc(n),0,25):25);
-  while(wear.length<count)wear.push(25);
-  e.tools[tool]=wear;return wear;
-}
-function useWorldTool(tool){
-  const wear=getToolWear(tool),i=wear.findIndex(n=>n>0);
-  if(i<0)return null;
-  wear[i]--;return wear[i];
-}
 function renderInteraction(){
   const e=state.exploration,key=worldKey(e.x,e.y),node=worldNodes.get(key),landmark=atLandmark(e.x,e.y),btn=$("exploreInteractBtn");
   btn.disabled=false;
@@ -2515,13 +2688,20 @@ function interactWorld(){
   const info=NODE_INFO[node.kind];
   let message="",complete=true;
   if(info.tool){
-    const wear=useWorldTool(info.tool);
+    const wear=useTool(info.tool,1);
     if(wear===null){$("exploreMessage").textContent="Potrzebujesz sprawnego narzędzia: "+info.tool+". Kupisz lub naprawisz je u kowala.";return;}
     e.progress[node.id]=(e.progress[node.id]||0)+1;
-    message=info.tool+": "+wear+"/25 wytrzymałości. ";
+    message=info.tool+" #"+(wear.index+1)+": "+wear.current+"/"+wear.max+" wytrzymałości. ";
     if(e.progress[node.id]<3){complete=false;message+="Praca: "+e.progress[node.id]+"/3. Użyj E ponownie.";}
-    else {state.inventory.push(info.item,info.item);message+="Zdobywasz 2 × "+info.item+".";delete e.progress[node.id];}
-  }else if(info.item){state.inventory.push(info.item);message="Zbierasz: "+info.item+".";}
+    else {
+      const job=node.kind==="tree"?"lumber":"mining",yieldCount=2+gatheringBonus(job);
+      addItems(info.item,yieldCount);message+="Zdobywasz "+yieldCount+" × "+info.item+"."+professionGain(job,8);
+      delete e.progress[node.id];
+    }
+  }else if(info.item){
+    const job=node.kind==="crystal"?"mining":"gathering",yieldCount=1+gatheringBonus(job);
+    addItems(info.item,yieldCount);message="Zbierasz "+yieldCount+" × "+info.item+"."+professionGain(job,5);
+  }
   else if(node.kind==="chest"){const gold=5+Math.floor(Math.random()*7);state.gold+=gold;message="Otwierasz skrzynię. Zdobywasz "+gold+" złota.";}
   else if(node.kind==="ruin"){message="Badasz starożytne znaki. "+addExperience(15);}
   else if(node.kind==="well"){const hp=Math.min(8,state.maxHp-state.hp);if(!hp){$("exploreMessage").textContent="Masz pełne HP. Studnia pozostaje na później.";return;}state.hp+=hp;message="Woda przywraca "+hp+" HP.";}
@@ -2792,10 +2972,14 @@ function finishDungeon() {
 
   const completedLevel = state.dungeonLevel;
   state.dungeonLevel++;
-  save();
+  const unlearned=ALCHEMY_RECIPES.filter(r=>r.dungeon&&!knownRecipe(r.id));
+  const recipe=unlearned.length&&Math.random()<0.25?randomPick(unlearned):null;
+  const recipeReward=recipe&&learnRecipe(recipe.id)?" Odnajdujesz recepturę: "+recipe.name+"!":"";
+  if(recipeReward)state.story=recipeReward.trim();
+  render();
 
   $("dungeonWinTitle").textContent =
-    `Pokonałeś ${completedLevel} poziom lochu! Gratulacje!`;
+    `Pokonałeś ${completedLevel} poziom lochu! Gratulacje!`+recipeReward;
 
   let seconds = 20;
   $("dungeonWinMessage").textContent =
@@ -2824,7 +3008,7 @@ $("dungeonWinCloseBtn").addEventListener("click", () => {
 });
 
 function moveDungeon(dx, dy) {
-  if ($("dungeonModal").hidden || !$("gameMessageModal").hidden) return;
+  if ($("dungeonModal").hidden || !$("gameMessageModal").hidden || !$("potionListModal").hidden || !$("professionModal").hidden || !$("spellModal").hidden) return;
 
   const x = dungeonPlayer.x + dx;
   const y = dungeonPlayer.y + dy;
@@ -3173,14 +3357,17 @@ function loseExperience(amount) {
     { name: "Młot Kowala", price: 100 }
 ],
   "Kupiec": [
-    { name: "Zioła lecznicze", price: 15 }
+    { name: "Zioła lecznicze", price: 15 },
+    { name: "Drewno", price: 8, minimumStock:3 },
+    { name: "Ruda żelaza", price: 9, minimumStock:3 }
   ],
   "Alchemik": [
     { name: "Kryształ many", price: 18 },
     { name: "Grzyb alchemiczny", price: 20 },
     { name: "Mikstura leczenia", price: 45 },
     { name: "Mikstura many", price: 35 },
-    { name: "Butelka", price: 10 }
+    { name: "Butelka", price: 10, minimumStock:3 },
+    ...ALCHEMY_RECIPES.filter(r=>r.price).map(r=>({name:"Receptura: "+r.name,price:r.price,recipeId:r.id}))
   ],
   "Karczmarz": [
     { name: "Zwój zadania Zielony", price: 200 },
@@ -3207,6 +3394,7 @@ function generateTownStock() {
           shopName === "Kowal" &&
           oneOrZeroStockItems.includes(item.name);
 
+        if(item.recipeId)return {...item,quantity:knownRecipe(item.recipeId)?0:1};
         const alreadyInBackpack = state.inventory.includes(item.name);
 
         if (isLimitedBlacksmithItem && alreadyInBackpack) {
@@ -3216,8 +3404,8 @@ function generateTownStock() {
         return {
           ...item,
           quantity: isLimitedBlacksmithItem
-            ? Math.floor(Math.random() * 2)
-            : Math.floor(Math.random() * 6)
+            ? 1
+            : Math.max(item.minimumStock||0,Math.floor(Math.random() * 6))
         };
       })
       .filter(item => item.quantity > 0);
@@ -3255,7 +3443,7 @@ function leaveTown() {
   $("exploreBtn").hidden = false;
   $("townPanel").hidden = true;
   $("shopInventory").hidden = true;
-  $("repairModal").hidden=true;
+  $("repairModal").hidden=true;$("alchemyModal").hidden=true;$("alchemyBookModal").hidden=true;$("alchemyPicker").hidden=true;
   $("story").hidden = false;
   $("adventureActions").hidden = false;
   $("chronicleTitleText").textContent = "📜 Kronika przygody";
@@ -3307,7 +3495,7 @@ function confirmPurchase(item, shopName) {
     const amount = Number(slider.value);
     const totalPrice = amount * item.price;
 
-    if (state.gold < totalPrice || item.quantity < amount) {
+    if (!Number.isInteger(amount)||amount<1||state.gold < totalPrice || item.quantity < amount || (item.recipeId&&knownRecipe(item.recipeId))) {
       closePurchaseModal();
       showGameMessage("Nie masz dość złota lub towaru na zakup tej liczby sztuk.");
       return;
@@ -3315,9 +3503,8 @@ function confirmPurchase(item, shopName) {
 
     state.gold -= totalPrice;
 
-    for (let i = 0; i < amount; i++) {
-      state.inventory.push(item.name);
-    }
+    if(item.recipeId)learnRecipe(item.recipeId);
+    else addItems(item.name,amount);
 
     item.quantity -= amount;
 
@@ -3330,7 +3517,7 @@ function confirmPurchase(item, shopName) {
     closePurchaseModal();
     render();
     openShop(shopName);
-    state.story=`Kupujesz ${amount} szt. przedmiotu „${item.name}” za ${totalPrice} złota.`;
+    state.story=item.recipeId?"Poznajesz "+item.name+" za "+totalPrice+" złota.":`Kupujesz ${amount} szt. przedmiotu „${item.name}” za ${totalPrice} złota.`;
     render();showShopFeedback(state.story);
   };
 
@@ -3372,8 +3559,10 @@ function openShop(shopName,keepRepair=false) {
   
   $("alchemyOpenBtn").hidden = shopName !== "Alchemik";
   $("repairOpenBtn").hidden = shopName !== "Kowal";
+  $("smithCraftBtn").hidden = shopName !== "Kowal";
   if(!keepRepair)$("repairModal").hidden=true;
   $("alchemyModal").hidden = true;
+  $("alchemyBookModal").hidden=true;$("alchemyPicker").hidden=true;
   $("shopInventory").hidden = false;
   $("shopTitle").textContent = `${shopName}:`;
   $("shopItems").replaceChildren();
@@ -3400,7 +3589,10 @@ sellItemsBtn.onclick = () => {
   const itemsForSale = {
   "Kowal": {
     "Stary miecz [Atak+1]": 8,
-    "Amulet ochrony": 12
+    "Amulet ochrony": 12,
+    "Żelazny miecz [Atak+3]":20,"Stalowy miecz [Atak+4]":35,"Miecz runiczny [Atak+5]":50,
+    "Żelazna tarcza [Obrona+1]":18,"Stalowa tarcza [Obrona+2]":30,
+    "Sztabka żelaza":8,"Sztabka stali":14,"Węgiel drzewny":3
   },
   "Kupiec": {
     "Ruda żelaza": 4,
@@ -3416,7 +3608,11 @@ sellItemsBtn.onclick = () => {
     "Grzyb alchemiczny": 5,
     "Krew ghoula": 9,
     "Kryształ many": 6,
-    "Smocza łuska": 20
+    "Smocza łuska": 20,
+    "Słaba mikstura leczenia":5,"Mikstura leczenia":10,"Mikstura many":10,
+    "Silna mikstura leczenia":18,"Silna mikstura many":18,"Antidotum":10,
+    "Mikstura siły":20,"Mikstura ochrony":20,"Mikstura szczęścia":22,
+    "Mikstura doświadczenia":22,"Eliksir smoczej krwi":35
   }
 };
 
@@ -3498,18 +3694,14 @@ if (Object.keys(playerCounts).length === 0) {
 } else {
   Object.entries(playerCounts).forEach(([item, count]) => {
     const li = document.createElement("li");
-    const displayName = item.replace(/\s*\[Atak\+\d+\]/, "");
+    const displayName = cleanItemName(item);
 li.textContent = count > 1
   ? `${displayName} x${count}`
   : displayName;
 
-if (item.includes("[Atak+1]")) {
-  li.title = "Atak +1";
-} else if (item.includes("[Atak+2]")) {
-  li.title = "Atak +2";
-} else if (item === "Amulet ochrony") {
-  li.title = "Obrona +2%";
-}
+const condition=toolConditionText(item),stats=itemStat(item);
+if(condition)li.textContent+=" • "+condition;
+if(stats){li.textContent+=" ("+stats+")";li.title=stats;}
     $("shopPlayerItems").appendChild(li);
   });
 }
@@ -3542,46 +3734,123 @@ if (item.includes("[Atak+1]")) {
 function blacksmithAvailable(){
   return !$("townPanel").hidden&&!$("shopInventory").hidden&&$("shopTitle").textContent==="Kowal:"&&!combatActive;
 }
-function renderRepairPanel(){
-  const list=$("repairToolList");
-  list.replaceChildren();
-  $("repairGoldText").textContent="Twoje złoto: "+state.gold;
-  let found=false;
-  for(const tool of ["Siekiera","Kilof","Młot Kowala"]){
-    getToolWear(tool).forEach((wear,index)=>{
-      found=true;
-      const price=Math.ceil((25-wear)/5),row=document.createElement("div");
-      row.className="repair-tool-row";
-      const label=document.createElement("strong");
-      label.textContent=tool+" #"+(index+1)+" — "+wear+"/25";
-      const track=document.createElement("div"),fill=document.createElement("div");
-      track.className="repair-track";fill.className="repair-fill";
-      fill.style.width=(wear/25*100)+"%";track.appendChild(fill);
-      const button=document.createElement("button");
-      button.type="button";button.textContent=wear===25?"Pełna wytrzymałość":state.gold<price?"Brak złota ("+price+" szt.)":"Napraw ("+price+" złota)";
-      button.disabled=wear===25||state.gold<price;
-      button.addEventListener("click",()=>{
-        if(!blacksmithAvailable()||$("repairModal").hidden)return;
-        const current=getToolWear(tool);
-        if(current[index]!==wear||state.gold<price||price<=0){renderRepairPanel();return;}
-        state.gold-=price;current[index]=25;
-        state.story="Kowal naprawia "+tool+" do 25/25 za "+price+" złota.";
-        render();openShop("Kowal",true);renderRepairPanel();
-        $("repairFeedback").textContent=state.story;$("repairFeedback").hidden=false;
-      });
-      row.append(label,track,button);list.appendChild(row);
-    });
-  }
-  if(!found){
-    const text=document.createElement("p");text.textContent="Nie masz narzędzi do naprawy. Kup siekierę, kilof lub młot kowala.";
-    list.appendChild(text);
-  }
-  save();
-}
-$("repairOpenBtn").addEventListener("click",()=>{
+let smithMode="repair";
+function workshopActive(mode){return blacksmithAvailable()&&!$("repairModal").hidden&&smithMode===mode;}
+function workshopFeedback(text){$("repairFeedback").textContent=text;$("repairFeedback").hidden=!text;}
+function showWorkshop(mode){
   if(!blacksmithAvailable())return;
-  $("repairFeedback").hidden=true;renderRepairPanel();$("repairModal").hidden=false;
-});
+  smithMode=mode;workshopFeedback("");$("repairModal").hidden=false;renderWorkshop();
+}
+function renderWorkshop(){
+  $("repairGoldText").textContent="Złoto: "+state.gold+" • Kowalstwo: poziom "+getProfession("smith").level;
+  $("repairToolList").hidden=smithMode!=="repair";$("craftRecipeList").hidden=smithMode!=="craft";$("upgradeToolList").hidden=smithMode!=="upgrade";
+  for(const [id,mode] of [["smithTabCraft","craft"],["smithTabRepair","repair"],["smithTabUpgrade","upgrade"]])
+    $(id).setAttribute("aria-pressed",String(smithMode===mode));
+  $("repairIntro").textContent=smithMode==="repair"?"Napraw każde narzędzie do jego aktualnego limitu. Koszt: 1 złoto za każde rozpoczęte 5 brakujących punktów."
+    :smithMode==="upgrade"?"Kowal podnosi limit wytrzymałości: 25 → 50 → 75 → 100. Ulepszenie od razu przywraca pełną wytrzymałość."
+    :"Wytapiaj metal i kuj wyposażenie. Kucie zużywa wytrzymałość własnego młota, przetapianie i wypalanie węgla nie wymagają młota.";
+  if(smithMode==="repair")renderRepairPanel();
+  if(smithMode==="craft")renderCraftRecipes();
+  if(smithMode==="upgrade")renderUpgrades();
+}
+function afterSmithAction(message){
+  state.story=message;render();openShop("Kowal",true);renderWorkshop();workshopFeedback(message);
+}
+function appendRequirement(parent,name,required){
+  const line=document.createElement("small"),have=itemCount(name);
+  line.className=have>=required?"craft-ok":"craft-missing";line.textContent=name+": "+have+"/"+required;
+  parent.appendChild(line);
+}
+function toolHeader(row,tool,index,record){
+  const label=document.createElement("strong");label.textContent=tool+" #"+(index+1)+" — "+record.current+"/"+record.max;
+  const track=document.createElement("div"),fill=document.createElement("div");track.className="repair-track";fill.className="repair-fill";
+  fill.style.width=(record.current/record.max*100)+"%";track.appendChild(fill);row.append(label,track);
+}
+function renderRepairPanel(){
+  const list=$("repairToolList");list.replaceChildren();let found=false;
+  for(const tool of TOOL_NAMES)getToolRecords(tool).forEach((record,index)=>{
+    found=true;const row=document.createElement("div");row.className="repair-tool-row";
+    toolHeader(row,tool,index,record);
+    const price=Math.ceil((record.max-record.current)/5),button=document.createElement("button");
+    button.type="button";button.textContent=price===0?"Pełna wytrzymałość":state.gold<price?"Brak złota ("+price+" szt.)":"Napraw ("+price+" złota)";
+    button.disabled=price===0||state.gold<price;
+    button.addEventListener("click",()=>{
+      if(!workshopActive("repair"))return;
+      const current=getToolRecords(tool)[index];
+      if(!current||current.current!==record.current||current.max!==record.max||state.gold<price||price<=0){renderWorkshop();return;}
+      state.gold-=price;current.current=current.max;
+      afterSmithAction("Kowal naprawia "+tool+" do "+current.max+"/"+current.max+" za "+price+" złota.");
+    });
+    row.appendChild(button);list.appendChild(row);
+  });
+  if(!found){const text=document.createElement("p");text.textContent="Nie masz narzędzi do naprawy. Kup siekierę, kilof lub młot kowala.";list.appendChild(text);}
+}
+function canCraft(r){
+  return getProfession("smith").level>=r.level&&state.gold>=r.gold&&materialsAvailable(r.need)&&
+    (r.hammer===0||getToolRecords("Młot Kowala").some(t=>t.current>=r.hammer));
+}
+function craftItem(id){
+  if(!workshopActive("craft"))return false;
+  const r=CRAFT_RECIPES.find(x=>x.id===id);
+  if(!r||!canCraft(r)){workshopFeedback("Nie spełniasz wymagań receptury.");renderWorkshop();return false;}
+  const hammer=r.hammer?useTool("Młot Kowala",r.hammer):null;
+  if(r.hammer&&!hammer)return false;
+  consumeMaterials(r.need);state.gold-=r.gold;addItems(r.name,r.qty);
+  const msg="Wytwarzasz "+r.qty+" × "+r.name+"."+(hammer?" Młot #"+(hammer.index+1)+": "+hammer.current+"/"+hammer.max+".":"")+professionGain("smith",r.xp);
+  afterSmithAction(msg);return true;
+}
+function renderCraftRecipes(){
+  const l=$("craftRecipeList");l.replaceChildren();
+  const level=getProfession("smith").level;
+  for(const r of CRAFT_RECIPES){
+    const row=document.createElement("div");row.className="craft-row";
+    const title=document.createElement("strong");title.textContent=(r.qty>1?r.qty+" × ":"")+r.name;
+    const desc=document.createElement("small");desc.className="muted";desc.textContent=r.desc;
+    const req=document.createElement("div");req.className="craft-requirements";
+    const lvl=document.createElement("small");lvl.className=level>=r.level?"craft-ok":"craft-missing";lvl.textContent="Kowalstwo: "+level+"/"+r.level;
+    req.appendChild(lvl);
+    for(const [name,count] of Object.entries(r.need))appendRequirement(req,name,count);
+    if(r.gold){const gold=document.createElement("small");gold.className=state.gold>=r.gold?"craft-ok":"craft-missing";gold.textContent=r.gold+" złota";req.appendChild(gold);}
+    if(r.hammer){const hammer=document.createElement("small"),ready=getToolRecords("Młot Kowala").some(t=>t.current>=r.hammer);hammer.className=ready?"craft-ok":"craft-missing";hammer.textContent="Młot: "+r.hammer+" punktów wytrzymałości";req.appendChild(hammer);}
+    const button=document.createElement("button");button.type="button";button.textContent=level<r.level?"🔒 Wymagany poziom "+r.level:"Wytwórz";button.disabled=!canCraft(r);
+    button.addEventListener("click",()=>craftItem(r.id));
+    row.append(title,desc,req,button);l.appendChild(row);
+  }
+}
+function canUpgrade(record,u){
+  return !!u&&getProfession("smith").level>=u.level&&state.gold>=u.gold&&materialsAvailable(u.need);
+}
+function upgradeTool(tool,index,expected){
+  if(!workshopActive("upgrade")||!TOOL_NAMES.includes(tool))return false;
+  const record=getToolRecords(tool)[index],u=record&&TOOL_UPGRADES[record.max];
+  if(!record||record.max!==expected||!canUpgrade(record,u)){workshopFeedback("Nie spełniasz wymagań ulepszenia.");renderWorkshop();return false;}
+  consumeMaterials(u.need);state.gold-=u.gold;record.max=u.next;record.current=u.next;
+  afterSmithAction("Kowal ulepszył "+tool+" #"+(index+1)+" do "+u.next+"/"+u.next+"."+professionGain("smith",u.xp));return true;
+}
+function renderUpgrades(){
+  const list=$("upgradeToolList");list.replaceChildren();let found=false;
+  for(const tool of TOOL_NAMES)getToolRecords(tool).forEach((record,index)=>{
+    found=true;const row=document.createElement("div");row.className="craft-row";toolHeader(row,tool,index,record);
+    const u=TOOL_UPGRADES[record.max];
+    if(!u){const text=document.createElement("small");text.className="craft-ok";text.textContent="Maksymalny poziom 100/100";row.appendChild(text);}
+    else {
+      const req=document.createElement("div");req.className="craft-requirements";
+      const lvl=document.createElement("small");lvl.className=getProfession("smith").level>=u.level?"craft-ok":"craft-missing";lvl.textContent="Kowalstwo: "+getProfession("smith").level+"/"+u.level;
+      req.appendChild(lvl);
+      for(const [name,count] of Object.entries(u.need))appendRequirement(req,name,count);
+      const gold=document.createElement("small");gold.textContent=u.gold+" złota";gold.className=state.gold>=u.gold?"craft-ok":"craft-missing";req.appendChild(gold);
+      const button=document.createElement("button");button.type="button";button.textContent="Ulepsz do "+u.next+"/"+u.next;button.disabled=!canUpgrade(record,u);
+      button.addEventListener("click",()=>upgradeTool(tool,index,record.max));row.append(req,button);
+    }
+    list.appendChild(row);
+  });
+  if(!found){const note=document.createElement("p");note.textContent="Nie masz jeszcze narzędzi do ulepszenia.";list.appendChild(note);}
+}
+$("repairOpenBtn").addEventListener("click",()=>showWorkshop("repair"));
+$("smithCraftBtn").addEventListener("click",()=>showWorkshop("craft"));
+$("smithTabCraft").addEventListener("click",()=>showWorkshop("craft"));
+$("smithTabRepair").addEventListener("click",()=>showWorkshop("repair"));
+$("smithTabUpgrade").addEventListener("click",()=>showWorkshop("upgrade"));
 $("repairCloseBtn").addEventListener("click",()=>{$("repairModal").hidden=true;});
 $("repairModal").addEventListener("click",event=>{if(event.target===$("repairModal"))$("repairModal").hidden=true;});
 
@@ -3601,247 +3870,170 @@ $("alchemistBtn").addEventListener("click", () => {
   openShop("Alchemik");
 });
     
-$("alchemyOpenBtn").addEventListener("click", () => {
-  $("alchemyFeedback").hidden=true;
-  $("alchemyModal").hidden = false;
-});
-
-$("alchemyCloseBtn").addEventListener("click", () => {
-  $("alchemyModal").hidden = true;
-});
-    
-function updateAlchemyDisplay() {
-  document.querySelectorAll("[data-ingredient]").forEach(button => {
-    const slot = Number(button.dataset.ingredient);
-    button.textContent = alchemyIngredients[slot] || `Składnik ${slot + 1}`;
-  });
-
-  $("alchemyBottleBtn").textContent =
-    alchemyBottleSelected ? "Butelka ✓" : "Butelka";
-
-  const seconds = Math.max(0, Math.ceil((alchemyFireEndsAt - Date.now()) / 1000));
-  $("alchemyFireStatus").textContent = seconds > 0
-    ? `Ogień: ${seconds} s`
-    : "Ogień wygaszony";
+function alchemistAvailable(){
+  return !$("townPanel").hidden&&!$("shopInventory").hidden&&$("shopTitle").textContent==="Alchemik:"&&!combatActive;
 }
-
-let activeAlchemySlot = null;
-
-function openAlchemyPicker(slot) {
-  activeAlchemySlot = slot;
-  const list = $("alchemyPickerItems");
-  list.replaceChildren();
-
-  const materials = ["Zioła lecznicze", "Grzyb alchemiczny", "Kryształ many"];
-
-  const usedInOtherSlots = alchemyIngredients.filter(
-    (item, index) => item && index !== slot
-  );
-
-  const choices = materials.filter(item =>
-    state.inventory.filter(entry => entry === item).length >
-    usedInOtherSlots.filter(entry => entry === item).length
-  );
-
-  if (alchemyIngredients[slot]) {
-    const clearButton = document.createElement("button");
-    clearButton.textContent = "Wyczyść slot";
-    clearButton.addEventListener("click", () => {
-      alchemyIngredients[slot] = null;
-      $("alchemyPicker").hidden = true;
-      updateAlchemyDisplay();
+function alchemyFeedback(text){$("alchemyFeedback").textContent=text;$("alchemyFeedback").hidden=!text;}
+function updateAlchemyDisplay(){
+  const c=ensureCrafting();
+  document.querySelectorAll("[data-ingredient]").forEach(button=>{
+    const slot=Number(button.dataset.ingredient);button.textContent=alchemyIngredients[slot]||"Składnik "+(slot+1);
+  });
+  $("alchemyBottleBtn").textContent=alchemyBottleSelected?"Butelka ✓":"Butelka ("+itemCount("Butelka")+")";
+  $("alchemyLevelText").textContent="Alchemia: poziom "+getProfession("alchemy").level;
+  const seconds=Math.max(0,Math.ceil((c.fireEndsAt-Date.now())/1000));
+  $("alchemyFireStatus").textContent=seconds>0?"Ogień: "+seconds+" s":"Ogień wygaszony";
+}
+function openAlchemyPicker(slot){
+  if(!alchemistAvailable()||$("alchemyModal").hidden||slot<0||slot>=3)return;
+  const list=$("alchemyPickerItems");list.replaceChildren();
+  const used=alchemyIngredients.filter((item,index)=>item&&index!==slot);
+  const choices=ALCHEMY_MATERIALS.filter(item=>itemCount(item)>used.filter(i=>i===item).length);
+  if(alchemyIngredients[slot]){
+    const b=document.createElement("button");b.textContent="Wyczyść slot";
+    b.addEventListener("click",()=>{alchemyIngredients[slot]=null;$("alchemyPicker").hidden=true;updateAlchemyDisplay();});
+    list.appendChild(b);
+  }
+  if(!choices.length){const p=document.createElement("p");p.textContent="Nie masz dostępnych składników alchemicznych.";list.appendChild(p);}
+  for(const item of choices){
+    const b=document.createElement("button");b.textContent=item+" — masz: "+itemCount(item);
+    b.addEventListener("click",()=>{alchemyIngredients[slot]=item;$("alchemyPicker").hidden=true;updateAlchemyDisplay();});
+    list.appendChild(b);
+  }
+  $("alchemyPicker").hidden=false;
+}
+function renderRecipeBook(){
+  const book=$("alchemyRecipeList");book.replaceChildren();
+  const level=getProfession("alchemy").level,c=ensureCrafting();
+  $("alchemyBookCount").textContent="Poznane receptury: "+c.knownRecipes.length+" / "+ALCHEMY_RECIPES.length+" • Alchemia: poziom "+level;
+  for(const r of ALCHEMY_RECIPES){
+    if(!knownRecipe(r.id))continue;
+    const row=document.createElement("div");row.className="craft-row";
+    const title=document.createElement("strong");title.textContent=r.name;
+    const info=document.createElement("small");info.className="muted";info.textContent=r.desc;
+    const req=document.createElement("div");req.className="craft-requirements";
+    const lvl=document.createElement("small");lvl.className=level>=r.level?"craft-ok":"craft-missing";lvl.textContent="Alchemia: "+level+"/"+r.level;req.appendChild(lvl);
+    for(const [name,count] of Object.entries(r.need))appendRequirement(req,name,count);
+    appendRequirement(req,"Butelka",1);
+    const button=document.createElement("button");button.type="button";button.textContent="Włóż składniki";
+    button.disabled=level<r.level||!materialsAvailable(r.need)||itemCount("Butelka")===0;
+    button.addEventListener("click",()=>{
+      if(!alchemistAvailable()||!materialsAvailable(r.need)||itemCount("Butelka")===0)return;
+      alchemyIngredients=Object.entries(r.need).flatMap(([name,count])=>Array(count).fill(name));
+      while(alchemyIngredients.length<3)alchemyIngredients.push(null);
+      alchemyBottleSelected=true;$("alchemyBookModal").hidden=true;updateAlchemyDisplay();alchemyFeedback("Składniki przygotowane. Rozpal ogień i uwarz miksturę.");
     });
-    list.appendChild(clearButton);
+    row.append(title,info,req,button);book.appendChild(row);
   }
-
-  if (choices.length === 0) {
-    const message = document.createElement("p");
-    message.textContent = "Nie masz dostępnych składników alchemicznych.";
-    list.appendChild(message);
-  }
-
-  choices.forEach(item => {
-    const count = state.inventory.filter(entry => entry === item).length;
-    const button = document.createElement("button");
-    button.textContent = `${item} — masz: ${count}`;
-    button.addEventListener("click", () => {
-      alchemyIngredients[slot] = item;
-      $("alchemyPicker").hidden = true;
-      updateAlchemyDisplay();
-    });
-    list.appendChild(button);
-  });
-
-  $("alchemyPicker").hidden = false;
 }
-
-document.querySelectorAll("[data-ingredient]").forEach(button => {
-  button.addEventListener("click", () => {
-    openAlchemyPicker(Number(button.dataset.ingredient));
-  });
+$("alchemyOpenBtn").addEventListener("click",()=>{
+  if(!alchemistAvailable())return;alchemyFeedback("");$("alchemyModal").hidden=false;updateAlchemyDisplay();
 });
-
-$("alchemyPickerClose").addEventListener("click", () => {
-  $("alchemyPicker").hidden = true;
-});
-    
-function showAlchemyMessage(text) {
-  showGameMessage(text,"Alchemia");
-}
-
-$("alchemyMessageClose").addEventListener("click", () => {
-  $("alchemyMessageModal").hidden = true;
-});
-
-$("alchemyBottleBtn").addEventListener("click", () => {
-  if (alchemyBottleSelected) {
-    alchemyBottleSelected = false;
-  } else if (state.inventory.includes("Butelka")) {
-    alchemyBottleSelected = true;
-  } else {
-    showAlchemyMessage("Nie masz butelki.");
-  }
-
+$("alchemyCloseBtn").addEventListener("click",()=>{$("alchemyModal").hidden=true;$("alchemyBookModal").hidden=true;$("alchemyPicker").hidden=true;});
+$("alchemyBookBtn").addEventListener("click",()=>{if(alchemistAvailable()&&!$("alchemyModal").hidden){renderRecipeBook();$("alchemyBookModal").hidden=false;}});
+$("alchemyBookClose").addEventListener("click",()=>{$("alchemyBookModal").hidden=true;});
+document.querySelectorAll("[data-ingredient]").forEach(b=>b.addEventListener("click",()=>openAlchemyPicker(Number(b.dataset.ingredient))));
+$("alchemyPickerClose").addEventListener("click",()=>{$("alchemyPicker").hidden=true;});
+function showAlchemyMessage(text){showGameMessage(text,"Alchemia");}
+$("alchemyMessageClose").addEventListener("click",()=>{$("alchemyMessageModal").hidden=true;});
+$("alchemyBottleBtn").addEventListener("click",()=>{
+  if(!alchemistAvailable()||$("alchemyModal").hidden)return;
+  if(alchemyBottleSelected)alchemyBottleSelected=false;
+  else if(itemCount("Butelka")>0)alchemyBottleSelected=true;
+  else showAlchemyMessage("Nie masz butelki.");
   updateAlchemyDisplay();
 });
-
-$("alchemyWoodBtn").addEventListener("click", () => {
-  const woodIndex = state.inventory.indexOf("Drewno");
-
-  if (woodIndex === -1) {
-    showAlchemyMessage("Nie masz Drewna.");
-    return;
-  }
-
-  state.inventory.splice(woodIndex, 1);
-  alchemyFireEndsAt = Math.max(Date.now(), alchemyFireEndsAt) + 30000;
-  render();
-  updateAlchemyDisplay();$("alchemyFeedback").textContent="Dokładasz drewno. Ogień płonie o 30 sekund dłużej.";$("alchemyFeedback").hidden=false;
+$("alchemyWoodBtn").addEventListener("click",()=>{
+  if(!alchemistAvailable()||$("alchemyModal").hidden)return;
+  if(!consumeMaterials({Drewno:1})){showAlchemyMessage("Nie masz Drewna.");return;}
+  const c=ensureCrafting();c.fireEndsAt=Math.max(Date.now(),c.fireEndsAt)+30000;
+  render();updateAlchemyDisplay();alchemyFeedback("Dokładasz drewno. Ogień płonie o 30 sekund dłużej.");
 });
+function brewSelectedPotion(){
+  if(!alchemistAvailable()||$("alchemyModal").hidden)return false;
+  const c=ensureCrafting(),ingredients=alchemyIngredients.filter(Boolean);
+  if(Date.now()>=c.fireEndsAt){showAlchemyMessage("Ogień wygasł. Dodaj Drewno.");updateAlchemyDisplay();return false;}
+  if(!alchemyBottleSelected||itemCount("Butelka")===0){showAlchemyMessage("Nie masz butelki. Jest potrzebna, żeby uwarzyć miksturę.");return false;}
+  if(ingredients.length<2||ingredients.length>3){alchemyFeedback("Włóż dwa lub trzy składniki.");return false;}
+  const selected={};for(const item of ingredients)selected[item]=(selected[item]||0)+1;
+  const r=ALCHEMY_RECIPES.find(r=>Object.keys(r.need).length===Object.keys(selected).length&&Object.entries(r.need).every(([name,count])=>selected[name]===count));
+  if(!r){alchemyFeedback("Nieznane połączenie składników. Niczego nie zużyto.");return false;}
+  if(getProfession("alchemy").level<r.level){alchemyFeedback("Ta mieszanka wymaga "+r.level+" poziomu alchemii. Niczego nie zużyto.");return false;}
+  const need={...r.need,Butelka:1};
+  if(!consumeMaterials(need)){showAlchemyMessage("Nie masz wszystkich potrzebnych składników lub butelki.");return false;}
+  addItems(r.name);const discovered=learnRecipe(r.id);
+  alchemyIngredients=[null,null,null];alchemyBottleSelected=false;
+  const message="Uwarzono: "+r.name+"."+(discovered?" Odkrywasz nową recepturę!":"")+professionGain("alchemy",r.xp);
+  state.story=message;render();updateAlchemyDisplay();alchemyFeedback(message);return true;
+}
+$("brewPotionBtn").addEventListener("click",brewSelectedPotion);
+setInterval(updateAlchemyDisplay,1000);
 
-$("brewPotionBtn").addEventListener("click", () => {
-  if (Date.now() >= alchemyFireEndsAt) {
-    showAlchemyMessage("Ogień wygasł. Dodaj Drewno.");
-    updateAlchemyDisplay();
-    return;
-  }
-
-  if (!alchemyBottleSelected || !state.inventory.includes("Butelka")) {
-    showAlchemyMessage("Nie masz butelki. Jest potrzebna, żeby uwarzyć miksturę.");
-    return;
-  }
-
-  const ingredients = alchemyIngredients.filter(Boolean);
-
-  if (ingredients.length !== 2) {
-    showGameMessage("Włóż dokładnie dwa składniki do slotów.");
-    return;
-  }
-
-  const has = (first, second) =>
-    ingredients.includes(first) && ingredients.includes(second);
-
-  let potion;
-
-  if (has("Zioła lecznicze", "Grzyb alchemiczny")) {
-    potion = "Mikstura leczenia";
-  } else if (has("Kryształ many", "Grzyb alchemiczny")) {
-    potion = "Mikstura many";
-  } else {
-    showGameMessage("Te składniki nie tworzą znanej mikstury.");
-    return;
-  }
-
-  for (const ingredient of ingredients) {
-    const index = state.inventory.indexOf(ingredient);
-    if (index === -1) {
-      showGameMessage(`Brakuje składnika: ${ingredient}.`);
-      return;
-    }
-    state.inventory.splice(index, 1);
-  }
-
-  const bottleIndex = state.inventory.indexOf("Butelka");
-  if (bottleIndex === -1) {
-    showGameMessage("Nie masz już butelki.");
-    return;
-  }
-
-  state.inventory.splice(bottleIndex, 1);
-  state.inventory.push(potion);
-  alchemyIngredients = [null, null, null];
-  alchemyBottleSelected = false;
-
-  save();
-  updateAlchemyDisplay();
-  $("alchemyFeedback").textContent=`Uwarzono: ${potion}!`;$("alchemyFeedback").hidden=false;
-});
-
-setInterval(updateAlchemyDisplay, 1000);
-    
 $("closeShopBtn").addEventListener("click", () => {
-  $("repairModal").hidden=true;
+  $("repairModal").hidden=true;$("alchemyModal").hidden=true;$("alchemyBookModal").hidden=true;$("alchemyPicker").hidden=true;
   $("shopInventory").hidden = true;
 });
     
-$("fieldPotionBtn").addEventListener("click", () => {
-  if (combatActive) return;
-
-  const potionIndex = state.inventory.indexOf("Mikstura leczenia");
-
-  if (potionIndex === -1) {
-    state.story="Nie masz mikstury leczenia.";render();
-    
-    return;
+function potionFailure(r){
+  const b=ensureCrafting().buffs;
+  if(!r||!itemCount(r.name))return "Nie masz tej mikstury.";
+  if(!$("townPanel").hidden)return "Mikstury wypijesz po opuszczeniu osady.";
+  if(combatActive&&pendingAttackRoll!==null)return "Poczekaj na zakończenie rzutu.";
+  if(r.action==="heal"&&state.hp>=state.maxHp)return "Masz już pełne HP.";
+  if(r.action==="mana"&&state.mana>=state.maxMana)return "Masz już pełną manę.";
+  if(r.action==="antidote"&&(!combatActive||enemyPoisonTurns<=0))return "Antidotum działa tylko wtedy, gdy jesteś zatruty podczas walki.";
+  if(["strength","protection","luck","experience"].includes(r.action)&&b[r.action]>0)return "To wzmocnienie już działa.";
+  if(r.action==="dragon"&&state.hp>=state.maxHp&&state.mana>=state.maxMana&&b.strength>0)return "Nie potrzebujesz teraz tego eliksiru.";
+  return "";
+}
+function usePotion(name){
+  const r=POTIONS[name],failure=potionFailure(r);
+  if(failure){state.story=failure;render();if(!$("potionListModal").hidden){$("potionListFeedback").textContent=failure;renderPotionList();}return false;}
+  const b=ensureCrafting().buffs,oldHp=state.hp,oldMana=state.mana;
+  consumeMaterials({[name]:1});
+  if(r.action==="heal")state.hp=Math.min(state.maxHp,state.hp+r.value);
+  if(r.action==="mana"){
+    const [min,max]=r.value;state.mana=Math.min(state.maxMana,state.mana+min+Math.floor(Math.random()*(max-min+1)));
   }
-
-  if (state.hp >= state.maxHp) {
-    state.story = "Masz już pełne HP — zachowujesz miksturę na później.";
-    render();
-    
-    return;
+  if(r.action==="antidote"){enemyPoisonTurns=0;enemyPoisonDamage=0;}
+  if(["strength","protection","luck","experience"].includes(r.action))b[r.action]=3;
+  if(r.action==="dragon"){state.hp=Math.min(state.maxHp,state.hp+80);state.mana=Math.min(state.maxMana,state.mana+40);b.strength=3;}
+  let msg="Wypijasz: "+name+".";
+  if(state.hp>oldHp)msg+=" Odzyskujesz "+(state.hp-oldHp)+" HP.";
+  if(state.mana>oldMana)msg+=" Odzyskujesz "+(state.mana-oldMana)+" many.";
+  if(!["heal","mana","dragon"].includes(r.action))msg+=" "+r.desc+".";
+  if(r.action==="dragon")msg+=" Siła na 3 ataki.";
+  state.story=msg;$("potionListModal").hidden=true;render();
+  if(combatActive){updateCombatDisplay();$("combatLog").textContent=msg;goblinTurn(msg);}
+  else if(!$("dungeonModal").hidden)$("dungeonProgress").textContent+=" • "+msg;
+  return true;
+}
+function renderPotionList(){
+  const list=$("potionListItems");list.replaceChildren();let count=0;
+  for(const r of ALCHEMY_RECIPES){
+    const stock=itemCount(r.name);if(!stock)continue;count++;
+    const row=document.createElement("div");row.className="craft-row";
+    const title=document.createElement("strong");title.textContent=r.name+" × "+stock;
+    const desc=document.createElement("small");desc.className="muted";desc.textContent=r.desc;
+    const b=document.createElement("button");b.type="button";const failure=potionFailure(r);b.disabled=!!failure;b.textContent=failure||"Wypij";
+    b.addEventListener("click",()=>usePotion(r.name));row.append(title,desc,b);list.appendChild(row);
   }
+  if(!count){const p=document.createElement("p");p.textContent="Nie masz żadnych mikstur w plecaku.";list.appendChild(p);}
+}
+function openPotionList(){
+  if(combatActive&&pendingAttackRoll!==null)return;
+  $("potionListFeedback").textContent="";renderPotionList();$("potionListModal").hidden=false;
+}
+$("fieldMorePotionsBtn").addEventListener("click",openPotionList);
+$("combatMorePotionsBtn").addEventListener("click",openPotionList);
+$("potionListClose").addEventListener("click",()=>{$("potionListModal").hidden=true;});
+$("potionListModal").addEventListener("click",e=>{if(e.target===$("potionListModal"))$("potionListModal").hidden=true;});
 
-  state.inventory.splice(potionIndex, 1);
-
-  const oldHp = state.hp;
-  state.hp = Math.min(state.maxHp, state.hp + 35);
-  const healed = state.hp - oldHp;
-
-  state.story = `Wypijasz miksturę leczenia i odzyskujesz ${healed} HP.`;
-  render();
-  
-});
-$("manaPotionBtn").addEventListener("click", () => {
-  if (combatActive) return;
-
-  const potionIndex = state.inventory.indexOf("Mikstura many");
-
-  if (potionIndex === -1) {
-    state.story = "Nie masz mikstury many.";
-    render();
-    
-    return;
-  }
-
-  if (state.mana >= state.maxMana) {
-    state.story = "Masz już pełną manę — zachowujesz miksturę na później.";
-    render();
-    
-    return;
-  }
-
-  state.inventory.splice(potionIndex, 1);
-
-  const oldMana = state.mana;
-  const restored = Math.floor(Math.random() * 21) + 15;
-  state.mana = Math.min(state.maxMana, state.mana + restored);
-  const gained = state.mana - oldMana;
-
-  state.story = `Wypijasz miksturę many i odzyskujesz ${gained} many.`;
-  render();
-  
-});
+$("fieldPotionBtn").addEventListener("click",()=>{if(!combatActive)usePotion("Mikstura leczenia");});
+$("manaPotionBtn").addEventListener("click",()=>{if(!combatActive)usePotion("Mikstura many");});
+$("professionsOpenBtn").addEventListener("click",()=>{renderProfessionPanel();$("professionModal").hidden=false;});
+$("professionCloseBtn").addEventListener("click",()=>{$("professionModal").hidden=true;});
+$("professionModal").addEventListener("click",e=>{if(e.target===$("professionModal"))$("professionModal").hidden=true;});
     
 let goblinHp = 18;
 let goblinMaxHp = 18;
@@ -3854,7 +4046,7 @@ let isDefending = false;
 let escapeUsed = false;
 let alchemyIngredients = [null, null, null];
 let alchemyBottleSelected = false;
-let alchemyFireEndsAt = 0;
+
 
 const monsterStats = {
   "Goblin":       { hp: 18, xp: 15, gold: 8,  drop: "Tkanina",         chance: 0.10 },
@@ -3887,7 +4079,7 @@ let berserkRollsLeft = 0;
 const dieFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 function throwAttackDie() {
-  if (!combatActive || $("attackBtn").disabled || !$("gameMessageModal").hidden) return;
+  if (!combatActive || $("attackBtn").disabled || pendingAttackRoll!==null || !$("gameMessageModal").hidden || !$("potionListModal").hidden || !$("professionModal").hidden) return;
 
   $("attackBtn").disabled = true;
 
@@ -3917,13 +4109,11 @@ $("diceRoller").addEventListener("keydown", event => {
 function rollK6() {
   return Math.floor(Math.random() * 6) + 1;
 }
-  function getWeaponAttackBonus() {
-  const weapon = state.equipment?.weapon || "";
-
-  if (weapon.includes("[Atak+2]")) return 2;
-  if (weapon.includes("[Atak+1]")) return 1;
-
-  return 0;
+function getWeaponAttackBonus(){
+  return Number(String(state.equipment?.weapon||"").match(/\[Atak\+(\d+)\]/)?.[1]||0);
+}
+function getShieldDefense(){
+  return Number(String(state.equipment?.shield||"").match(/\[Obrona\+(\d+)\]/)?.[1]||0);
 }
 
 function startCombat(name = "Goblin", hp = null) {
@@ -4031,6 +4221,7 @@ $("potionBtn").title = "Mikstura leczenia (+35 HP)";
 
 $("potionBtn").disabled =
   potionCount === 0 || state.hp >= state.maxHp;
+  $("combatMorePotionsBtn").disabled=!combatActive;refreshBuffStatus();
 }
 
 function finishCombat(message) {
@@ -4051,6 +4242,7 @@ function finishCombat(message) {
   $("potionBtn").disabled = true;
   $("escapeBtn").disabled = true;
   $("combatSpellBtn").disabled = true;
+  $("combatMorePotionsBtn").disabled=true;$("potionListModal").hidden=true;
 
   state.story = message;
   const wasWorldFight=explorationBattleKey!==null;
@@ -4090,19 +4282,18 @@ if (dungeonCombat) {
 }
 }
     
-function applyDamageToPlayer(amount) {
-  const hasAmulet = Object.values(state.equipment || {})
-    .includes("Amulet ochrony");
-
-  const incomingDamage = hasAmulet
-    ? Math.ceil(amount * 0.98)
-    : amount;
-
-  const absorbed = Math.min(state.shield, incomingDamage);
-  state.shield -= absorbed;
-
-  const hpDamage = incomingDamage - absorbed;
-  state.hp = Math.max(0, state.hp - hpDamage);
+function applyDamageToPlayer(amount,physical=false){
+  const hasAmulet=Object.values(state.equipment||{}).includes("Amulet ochrony"),b=ensureCrafting().buffs;
+  let incoming=amount,defense=0;
+  if(physical&&incoming>0){
+    defense=getShieldDefense();
+    if(b.protection>0){defense+=2;b.protection--;}
+    incoming=Math.max(1,incoming-defense);
+  }
+  if(hasAmulet)incoming=Math.ceil(incoming*.98);
+  const absorbed=Math.min(state.shield,incoming);state.shield-=absorbed;
+  const hpDamage=incoming-absorbed;state.hp=Math.max(0,state.hp-hpDamage);
+  return {reduction:amount-incoming,absorbed,hpDamage};
 }
     
 function goblinTurn(playerMessage = "") {
@@ -4111,7 +4302,7 @@ function goblinTurn(playerMessage = "") {
   // Trucizna z poprzedniego ataku zadaje 2 HP na turę.
   // Licznik zmniejszamy przed kolejnym atakiem potwora.
   if (enemyPoisonTurns > 0) {
-    applyDamageToPlayer(2);
+    applyDamageToPlayer(enemyPoisonDamage||2);
     enemyPoisonTurns--;
 
     poisonMessage = `\nTrucizna zadaje Ci ${enemyPoisonDamage} obrażenia.`;
@@ -4165,7 +4356,8 @@ if (isDefending) {
   enemyMessage += ` Zadaje Ci ${damage} obrażeń.`;
 }
 
-  applyDamageToPlayer(damage);
+  const received=applyDamageToPlayer(damage,true);
+  if(received.reduction>0||received.absorbed>0)enemyMessage+=" Tarcza i ochrona: "+received.reduction+" zredukowane, "+received.absorbed+" pochłonięte. Tracisz "+received.hpDamage+" HP.";
   isDefending = false;
 
   // Pszczoła zatruwa za 2 obrażenia, Wąż za 4; oba tylko przy rzucie 3.
@@ -4210,9 +4402,11 @@ function resolveAttack() {
   const bonus = getWeaponAttackBonus();
   const baseDamage = roll + bonus;
   const berserkActive = berserkRollsLeft > 0;
-  const damage = berserkActive
-  ? Math.floor(baseDamage * 1.15)
-  : baseDamage;
+  let damage = berserkActive
+    ? Math.floor(baseDamage * 1.15)
+    : baseDamage;
+  const buffs=ensureCrafting().buffs,strengthActive=buffs.strength>0;
+  if(strengthActive){damage=Math.ceil(damage*1.20);buffs.strength--;}
 
 if (berserkActive) berserkRollsLeft--;
 
@@ -4223,24 +4417,26 @@ const enemyNameForMessage =
     ? "pszczole"
     : `${enemyName.toLowerCase()}owi`;
       
-  const playerMessage = berserkActive
-    ? `Ty rzucasz K6: ${roll}. Berserk wzmacnia atak o 15% - zadajesz ${enemyNameForMessage} ${damage} obrażeń.`
-    : bonus > 0
-    ? `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${roll} obrażeń + ${bonus} z miecza = ${damage} obrażeń.`
-    : `Ty rzucasz K6: ${roll}. Zadajesz ${enemyNameForMessage} ${damage} obrażeń.`;
-
+  let playerMessage="Ty rzucasz K6: "+roll+".";
+  if(bonus>0)playerMessage+=" Premia broni: +"+bonus+".";
+  if(berserkActive)playerMessage+=" Berserk: +15%.";
+  if(strengthActive)playerMessage+=" Mikstura siły: +20% ("+buffs.strength+" wzmocnionych ataków pozostało).";
+  playerMessage+=" Zadajesz "+enemyNameForMessage+" "+damage+" obrażeń.";
   $("diceLog").textContent = playerMessage;
   updateCombatDisplay();
 
 if (goblinHp <= 0) {
     const stats = monsterStats[enemyName];
-    addExperience(enemyXpReward);
+    const bonusXp=buffs.experience>0,rewardXp=bonusXp?Math.ceil(enemyXpReward*1.25):enemyXpReward;
+    if(bonusXp)buffs.experience--;
+    const lucky=buffs.luck>0;if(lucky)buffs.luck--;
+    addExperience(rewardXp);
     const goldReward = stats?.gold ?? 0;
 
     state.gold += goldReward;
 
     const gotDrop =
-      stats?.drop && Math.random() < (stats.chance ?? 0);
+      stats?.drop && Math.random() < Math.min(1,(stats.chance ?? 0)+(lucky ? 0.10 : 0));
 
     if (gotDrop) {
       state.inventory.push(stats.drop);
@@ -4251,7 +4447,7 @@ if (goblinHp <= 0) {
       : "";
 
     finishCombat(
-      `Pokonujesz przeciwnika: ${enemyName}. Zdobywasz ${enemyXpReward} punktów doświadczenia i ${goldReward} sztuk złota!${dropMessage}`
+      `Pokonujesz przeciwnika: ${enemyName}. Zdobywasz ${rewardXp} punktów doświadczenia i ${goldReward} sztuk złota!${dropMessage}`
     );
 
   return;
@@ -4266,13 +4462,13 @@ if (goblinHp <= 0) {
 }
 
 $("defendBtn").onclick = () => {
-  if (!combatActive) return;
+  if (!combatActive||pendingAttackRoll!==null||!$("potionListModal").hidden) return;
 
   isDefending = true;
 goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
 };
   $("escapeBtn").onclick = () => {
-  if (!combatActive || escapeUsed) return;
+  if (!combatActive || escapeUsed || pendingAttackRoll!==null || !$("potionListModal").hidden) return;
 
   escapeUsed = true;
   $("escapeBtn").disabled = true;
@@ -4290,20 +4486,7 @@ goblinTurn("Bronisz się i przygotowujesz na atak goblina.");
   goblinTurn(`Próbujesz uciec, ale ${enemyName} Cię dogania.`);
 };
     
-  $("potionBtn").onclick = () => {
-  if (!combatActive || state.hp >= state.maxHp) return;
-
-  const potionIndex = state.inventory.indexOf("Mikstura leczenia");
-
-  if (potionIndex === -1) return;
-
-  state.inventory.splice(potionIndex, 1);
-  const oldHp=state.hp;
-  state.hp = Math.min(state.maxHp, state.hp + 35);
-  render();updateCombatDisplay();
-  $("combatLog").textContent="Wypijasz miksturę leczenia i odzyskujesz "+(state.hp-oldHp)+" HP.";
-  goblinTurn($("combatLog").textContent);
-};
+  $("potionBtn").onclick=()=>{if(combatActive)usePotion("Mikstura leczenia");};
 $("exploreBtn").addEventListener("click", () => {
   if(combatActive||!$("townPanel").hidden||!$("gameMessageModal").hidden)return;
   if(canEnterDungeon()){openDungeon();return;}
@@ -4423,8 +4606,10 @@ if (successChance !== undefined && Math.random() * 100 >= successChance) {
   } else if (adventure.reward === "xp") {
     result += ` ${addExperience(25)}`;
   } else {
-    state.inventory.push(adventure.reward);
-    result += ` Zdobywasz: ${adventure.reward}.`;
+    const job=adventure.reward==="Kryształ many"?"mining":["Zioła lecznicze","Grzyb alchemiczny"].includes(adventure.reward)?"gathering":null;
+    const qty=job?1+gatheringBonus(job):1;
+    addItems(adventure.reward,qty);
+    result += ` Zdobywasz: ${qty} × ${adventure.reward}.`+(job?professionGain(job,5):"");
   }
 
   state.story = result;
@@ -4544,6 +4729,7 @@ function closeRestOptions() {
 });
 
 function openSpellbook() {
+  if(combatActive&&pendingAttackRoll!==null)return;
   $("healSpellBtn").disabled = state.mana < 8;
 
   $("healSpellBtn").dataset.tooltip =
@@ -4557,9 +4743,7 @@ function openSpellbook() {
 $("spellBtn").addEventListener("click", openSpellbook);
 $("dungeonSpellBtn").addEventListener("click", openSpellbook);
 
-$("dungeonPotionBtn").addEventListener("click", () => {
-  $("fieldPotionBtn").click();
-});
+$("dungeonPotionBtn").addEventListener("click",openPotionList);
 $("combatSpellBtn").addEventListener("click", openSpellbook);
 
 $("spellCloseBtn").addEventListener("click", () => {
@@ -4681,6 +4865,9 @@ $("resetBtn").addEventListener("click", () => {
   $("dungeonModal").hidden=true;
   $("dungeonWinModal").hidden=true;
   $("repairModal").hidden=true;
+  $("alchemyModal").hidden=true;$("alchemyBookModal").hidden=true;$("alchemyPicker").hidden=true;
+  $("professionModal").hidden=true;$("potionListModal").hidden=true;
+  alchemyIngredients=[null,null,null];alchemyBottleSelected=false;
   $("combatLayout").hidden=true;
   $("adventurePanel").hidden=false;
 
